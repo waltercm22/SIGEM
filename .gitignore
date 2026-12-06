@@ -1,0 +1,19 @@
+@'
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.coverage
+.env
+instance/
+uploads/
+*.db
+*.sqlite3
+wheelhouse/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db
+'@ | Set-Content -Encoding ascii .gitignore
