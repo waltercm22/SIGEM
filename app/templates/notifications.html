@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Notificaciones | SIGEM{% endblock %}
+{% block content %}
+<h1>Notificaciones</h1>
+<ul class="list-unstyled notification-list">
+  {% for notice in page.items %}
+  <li class="surface">
+    <h2 class="h5">{{ notice.titulo }}</h2><p>{{ notice.mensaje }}</p>
+    <p class="small">{{ notice.fecha_creacion.strftime('%d/%m/%Y %H:%M') }} UTC</p>
+    <div class="d-flex gap-2 flex-wrap">
+    {% if notice.tramite_id %}<a class="btn btn-outline-primary btn-sm" href="{{ url_for('tramites.detail', item_id=notice.tramite_id) }}">Ver expediente</a>{% endif %}
+    {% if not notice.leida %}
+    <form method="post" action="{{ url_for('notifications.read', item_id=notice.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-outline-secondary btn-sm" type="submit">Marcar como leída</button>
+    </form>
+    {% else %}<span class="status-pill status-active">Leída</span>{% endif %}
+    </div>
+  </li>
+  {% else %}<li class="surface">No tienes notificaciones.</li>{% endfor %}
+</ul>
+{% if page.pages > 1 %}
+<nav class="d-flex gap-3" aria-label="Paginación de notificaciones">
+  {% if page.has_prev %}<a href="{{ url_for('notifications.inbox', page=page.prev_num) }}">Anterior</a>{% endif %}
+  <span>Página {{ page.page }} de {{ page.pages }}</span>
+  {% if page.has_next %}<a href="{{ url_for('notifications.inbox', page=page.next_num) }}">Siguiente</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}
+

@@ -4,10 +4,11 @@ from flask import Flask, render_template, request
 from config import Config, INSTANCE, ROOT
 
 from .cli import create_admin, init_db
+from .cli_tramites import demo_data, reevaluate_open
 from .extensions import csrf, db, login
 from .main import bp
 from .models import Role
-from .routes import admin, auth, panel, profile
+from .routes import admin, auth, evaluation, notifications, panel, profile, tramites
 
 
 def create_app(test_config=None):
@@ -28,10 +29,13 @@ def create_app(test_config=None):
     login.login_message = "Inicia sesión para continuar."
     login.login_message_category = "warning"
     csrf.init_app(app)
-    for blueprint in (bp, auth.bp, panel.bp, admin.bp, profile.bp):
+    for blueprint in (bp, auth.bp, panel.bp, admin.bp, profile.bp, tramites.bp,
+                      notifications.bp, evaluation.bp):
         app.register_blueprint(blueprint)
     app.cli.add_command(init_db)
     app.cli.add_command(create_admin)
+    app.cli.add_command(demo_data)
+    app.cli.add_command(reevaluate_open)
     app.jinja_env.globals["Role"] = Role
 
     @app.errorhandler(403)

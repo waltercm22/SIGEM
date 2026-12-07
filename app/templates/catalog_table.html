@@ -1,0 +1,10 @@
+<div class="surface table-responsive">
+<table class="table mb-0">
+  <thead><tr><th scope="col">Tipo</th><th scope="col">Área responsable</th><th scope="col">Días simulados</th><th scope="col">Documentos</th>{% if current_user.role == Role.ADMINISTRADOR %}<th scope="col">Complejidad e impacto</th><th scope="col">Estado</th>{% endif %}</tr></thead>
+  <tbody>{% for kind in types %}
+    <tr><th scope="row">{{ kind.nombre }}</th><td>{{ kind.area.nombre }}</td><td>{{ kind.plazo_maximo }}</td><td>{{ kind.documentos_requeridos }}</td>
+    {% if current_user.role == Role.ADMINISTRADOR %}<td>{{ kind.nivel_complejidad }} / {{ kind.impacto_servicio }}</td><td>{{ 'Disponible' if kind.activo and kind.area.activo else 'Inactivo' }}</td>{% endif %}</tr>
+  {% else %}<tr><td colspan="6">El catálogo está vacío.</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+

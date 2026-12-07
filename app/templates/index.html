@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Inicio | SIGEM{% endblock %}
+{% block title %}Evaluación del modelo | SIGEM{% endblock %}
 {% block scripts %}
 <script defer src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
 <script defer src="{{ url_for('static', filename='js/metrics.js') }}"></script>
@@ -8,9 +8,8 @@
 <section class="hero" aria-labelledby="titulo">
   <div class="hero-content">
     <p class="hero-kicker">SIGEM</p>
-    <h1 id="titulo">Sistema Inteligente de Gestión Municipal</h1>
-    <p>Proyecto para digitalizar trámites, facilitar el seguimiento de expedientes y apoyar la revisión de prioridades.</p>
-    <a class="btn btn-light" href="#modulos">Consultar módulos previstos</a>
+    <h1 id="titulo">Evaluación del modelo</h1>
+    <p>Sistema Inteligente de Gestión Municipal · Evaluación académica con datos sintéticos.</p>
   </div>
 </section>
 
@@ -59,12 +58,31 @@
   </div>
 </section>
 
-<section class="section" id="modulos" aria-labelledby="titulo-modulos">
-  <h2 id="titulo-modulos">Módulos previstos</h2>
-  <ul class="module-grid list-unstyled">
-    {% for module in modules %}
-    <li><span>{{ module }}</span><span class="pending">Pendiente</span></li>
-    {% endfor %}
-  </ul>
+<section class="section">
+  <h2>Entrenamiento y modelo de referencia</h2>
+  <div class="surface">
+    <p>{{ info.algoritmo }} · versión {{ info.version_modelo }} · {{ info.registros_entrenamiento }} registros de entrenamiento y {{ info.registros_prueba }} de prueba.</p>
+    <table class="table">
+      <thead><tr><th scope="col">Indicador</th><th scope="col">Referencia</th><th scope="col">Random Forest</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Exactitud</th><td>{{ '%.2f'|format(metrics.accuracy_modelo_base * 100) }} %</td><td>{{ '%.2f'|format(metrics.accuracy * 100) }} %</td></tr>
+        <tr><th scope="row">F1 macro</th><td>{{ '%.2f'|format(metrics.f1_modelo_base * 100) }} %</td><td>{{ '%.2f'|format(metrics.f1_macro * 100) }} %</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="section">
+  <h2>Gráficos de evaluación</h2>
+  <div class="dashboard-charts">
+  {% for file, title in charts.items() %}
+    <figure class="surface"><img class="img-fluid" loading="lazy" src="{{ url_for('evaluation.chart', filename=file) }}" alt="{{ title }}"><figcaption>{{ title }}</figcaption></figure>
+  {% endfor %}
+  </div>
+  {% if importance %}
+  <details class="surface"><summary>Importancia de características</summary>
+    <table class="table"><thead><tr><th scope="col">Característica</th><th scope="col">Importancia</th></tr></thead>
+    <tbody>{% for row in importance %}<tr><th scope="row">{{ row.Caracteristica }}</th><td>{{ '%.2f'|format(row.Importancia|float * 100) }} %</td></tr>{% endfor %}</tbody></table>
+  </details>
+  {% endif %}
 </section>
 {% endblock %}

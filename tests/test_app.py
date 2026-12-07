@@ -20,10 +20,9 @@ def app(tmp_path):
 def test_home(app):
     client = app.test_client()
     response = client.get("/")
-    assert response.status_code == 200
-    assert "Sistema Inteligente de Gestión Municipal" in response.get_data(as_text=True)
-    assert "datos sintéticos" in response.get_data(as_text=True)
-    assert "Pendiente" in response.get_data(as_text=True)
+    assert response.status_code == 302
+    assert response.location == "/iniciar-sesion"
+    assert "Sistema Inteligente de Gestión Municipal" in client.get(response.location).get_data(as_text=True)
     assert client.get("/static/vendor/bootstrap.min.css").status_code == 200
     assert client.get("/static/vendor/chart.umd.js").status_code == 200
 

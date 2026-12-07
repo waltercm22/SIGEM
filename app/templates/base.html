@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/sigem.css') }}">
   <script defer src="{{ url_for('static', filename='js/password.js') }}"></script>
   {% block scripts %}{% endblock %}
+  {% if current_user.is_authenticated %}<script defer src="{{ url_for('static', filename='js/workspace.js') }}"></script>{% endif %}
 </head>
 <body>
   <a class="visually-hidden-focusable skip-link" href="#contenido">Saltar al contenido</a>
@@ -19,21 +20,32 @@
         <span><strong>SIGEM</strong><small>Gestión municipal</small></span>
       </a>
       <nav aria-label="Navegación administrativa">
-        <a class="nav-item {{ 'active' if request.endpoint == 'main.home' }}"
-           href="{{ url_for('main.home') }}" {% if request.endpoint == 'main.home' %}aria-current="page"{% endif %}>
-          <span class="nav-icon" aria-hidden="true"></span> Inicio
-        </a>
         {% if current_user.is_authenticated %}
-        <a class="nav-item" href="{{ url_for('panel.index') }}">Mi panel</a>
-        {% if current_user.role == Role.ADMINISTRADOR %}
-        <a class="nav-item" href="{{ url_for('admin.users') }}">Usuarios</a>
-        <a class="nav-item" href="{{ url_for('admin.areas') }}">Áreas</a>
-        {% endif %}
-        <a class="nav-item" href="{{ url_for('profile.index') }}">Mi perfil</a>
-        {% else %}
-        <a class="nav-item" href="{{ url_for('main.home') }}#modulos">
-          <span class="nav-icon modules-icon" aria-hidden="true"></span> Módulos previstos
+        {% set links = [
+          ('panel.index', 'Mi panel', request.blueprint == 'panel'),
+          ('tramites.listing', 'Mis trámites' if current_user.role == Role.CIUDADANO else 'Expedientes', request.blueprint == 'tramites'),
+          ('notifications.inbox', 'Notificaciones', request.blueprint == 'notifications'),
+          ('profile.index', 'Mi perfil', request.blueprint == 'profile')
+        ] %}
+        <p class="nav-label">Gestión general</p>
+        {% for endpoint, label, active in links %}
+        <a class="nav-item{% if active %} active{% endif %}" href="{{ url_for(endpoint) }}"{% if active %} aria-current="page"{% endif %}>
+          {{ label }}
+          {% if endpoint == 'notifications.inbox' %}<span class="nav-counter" data-notification-url="{{ url_for('notifications.count') }}" aria-label="Notificaciones pendientes" hidden></span>{% endif %}
         </a>
+        {% endfor %}
+        {% if current_user.role == Role.ADMINISTRADOR %}
+        <p class="nav-label">Administración</p>
+        {% for endpoint, label, active in [
+          ('admin.users', 'Usuarios', (request.endpoint or '').startswith('admin.') and '/usuarios' in request.path),
+          ('admin.areas', 'Áreas', (request.endpoint or '').startswith('admin.') and '/areas' in request.path),
+          ('evaluation.catalog', 'Catálogo de trámites', request.endpoint == 'evaluation.catalog'),
+          ('evaluation.model', 'Evaluación del modelo', request.endpoint == 'evaluation.model')
+        ] %}
+        <a class="nav-item{% if active %} active{% endif %}" href="{{ url_for(endpoint) }}"{% if active %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+        {% endif %}
+        {% else %}
         <a class="nav-item" href="{{ url_for('auth.sign_in') }}">Iniciar sesión</a>
         {% endif %}
       </nav>

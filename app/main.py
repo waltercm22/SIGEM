@@ -1,18 +1,16 @@
-from flask import Blueprint, current_app, render_template
+from flask import Blueprint, current_app, redirect, url_for
+from flask_login import current_user
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from .extensions import db
-from .services.metrics import load_metrics
+from .models import Role
 
 
 bp = Blueprint("main", __name__)
 
 PENDING_MODULES = (
-    "Trámites y seguimiento",
     "Gestión documental",
-    "Recomendaciones de prioridad",
-    "Notificaciones",
     "Reportes",
     "Convocatorias y currículos",
     "Comentarios",
@@ -21,7 +19,15 @@ PENDING_MODULES = (
 
 @bp.get("/")
 def home():
-    return render_template("index.html", modules=PENDING_MODULES, metrics=load_metrics())
+    return panel_redirect() if current_user.is_authenticated else redirect(url_for("auth.sign_in"))
+
+
+def panel_redirect():
+    return redirect(url_for({
+        Role.ADMINISTRADOR: "panel.administrator",
+        Role.TRABAJADOR: "panel.worker",
+        Role.CIUDADANO: "panel.citizen",
+    }[current_user.role]))
 
 
 @bp.get("/health")

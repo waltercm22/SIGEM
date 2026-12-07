@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+{% from "expedientes_table.html" import expedientes %}
 {% block title %}{{ title }} | SIGEM{% endblock %}
+{% block scripts %}{% if charts %}<script defer src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>{% endif %}{% endblock %}
 {% block content %}
 <h1>{{ title }}</h1>
 <p class="section-description">Bienvenido, {{ current_user.nombres }}.</p>
@@ -11,8 +13,33 @@
     <a class="btn btn-outline-primary" href="{{ url_for('admin.areas') }}">Administrar áreas</a>
   </div>
 {% else %}
-  <a class="btn btn-primary" href="{{ url_for('profile.index') }}">Gestionar mi perfil</a>
+  <a class="btn btn-primary" href="{{ url_for('tramites.new') }}">Registrar solicitud</a>
 {% endif %}
+<section class="section">
+  <h2>Resumen de expedientes</h2>
+  <div class="metric-grid">
+  {% for label in ('Total', 'Pendientes', 'En proceso', 'Resueltos', 'Abiertos con prioridad alta', 'Plazo simulado superado') %}
+    <article class="metric-card"><h3>{{ label }}</h3><p>{{ summary[loop.index0] }}</p></article>
+  {% endfor %}
+  </div>
+</section>
+{% if charts and summary[0] %}
+<section class="section dashboard-charts">
+  {% for title, values in charts.items() %}
+  <article class="surface">
+    <h2 class="h5">{{ title }}</h2>
+    <div class="chart-container" hidden><canvas data-series='{{ values|tojson }}' aria-hidden="true"></canvas></div>
+    <details><summary>Ver cifras</summary><ul>
+      {% for label, value in values %}<li>{{ label }} · {{ value }}</li>{% endfor %}
+    </ul></details>
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+<section class="section">
+  <div class="list-heading"><h2>Expedientes recientes</h2><a href="{{ url_for('tramites.listing') }}">Ver todos</a></div>
+  {{ expedientes(recent) }}
+</section>
 <section class="section">
   <h2>Módulos previstos</h2>
   <ul class="module-grid list-unstyled">

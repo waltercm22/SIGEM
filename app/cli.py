@@ -1,22 +1,18 @@
-import json
-
 import click
 from flask.cli import with_appcontext
-from sqlalchemy import inspect, text
+from sqlalchemy import inspect, select, text
 from sqlalchemy.dialects.sqlite import insert
-
-from config import ROOT
 
 from .extensions import db
 from .forms import AccountForm
 from .models import Area, Role, User
 from .services.accounts import active_admin_count, audit, identity_conflicts, lock_writes
+from .services.catalog import training_catalog
+from .tramite_models import TipoTramite
 
 
 def catalog_areas():
-    path = ROOT / "data" / "catalogo_tramites.json"
-    with path.open(encoding="utf-8") as source:
-        return {entry["area"] for entry in json.load(source).values()}
+    return {entry["area"] for entry in training_catalog().values()}
 
 
 @click.command("init-db")
@@ -54,7 +50,14 @@ def init_db():
             connection.execute(insert(Area).values(nombre=name).on_conflict_do_nothing(
                 index_elements=[Area.nombre]
             ))
-    click.echo(f"Base inicializada. Áreas del catálogo verificadas: {len(names)}.")
+        areas = dict(connection.execute(select(Area.nombre, Area.id)).all())
+        for name, item in training_catalog().items():
+            connection.execute(insert(TipoTramite).values(
+                nombre=name, area_id=areas[item["area"]], plazo_maximo=item["plazo"],
+                documentos_requeridos=item["documentos"],
+                descripcion="Tipo del catálogo académico de SIGEM.",
+            ).on_conflict_do_nothing(index_elements=[TipoTramite.nombre]))
+    click.echo(f"Base inicializada. Áreas: {len(names)}. Tipos del catálogo: {len(training_catalog())}.")
 
 
 @click.command("create-admin")

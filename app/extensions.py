@@ -16,3 +16,4 @@ csrf = CSRFProtect()
 def enable_foreign_keys(connection, _record):
     if isinstance(connection, sqlite3.Connection):
         connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("PRAGMA busy_timeout = 30000")

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "fields.html" import fields %}
+{% block title %}Registrar solicitud | SIGEM{% endblock %}
+{% block content %}
+<h1>Registrar solicitud</h1>
+{% if types %}
+<form method="post" class="surface form-card">
+  {{ fields(form) }}
+  <button type="submit" class="btn btn-primary">Registrar solicitud</button>
+</form>
+<section class="section" aria-labelledby="referencia">
+  <h2 id="referencia">Áreas, plazos y requisitos del catálogo</h2>
+  <p>Los plazos y requisitos son referencias simuladas para fines académicos.</p>
+  {% include "catalog_table.html" %}
+</section>
+{% else %}<p class="surface">No hay tipos disponibles para registrar solicitudes.</p>{% endif %}
+{% endblock %}
+

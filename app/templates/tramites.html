@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "expedientes_table.html" import expedientes %}
+{% block title %}Trámites | SIGEM{% endblock %}
+{% block content %}
+<div class="list-heading">
+  <h1>{{ 'Mis trámites' if current_user.role == Role.CIUDADANO else 'Expedientes municipales' }}</h1>
+  {% if current_user.role == Role.CIUDADANO %}
+  <a class="btn btn-primary" href="{{ url_for('tramites.new') }}">Registrar solicitud</a>
+  {% endif %}
+</div>
+<form method="get" class="surface filter-grid">
+  <label>Código de expediente<input class="form-control" name="codigo" value="{{ filters.codigo }}"></label>
+  {% for name, label, values in [('tipo','Tipo de trámite',types), ('area','Área',areas)] %}
+  <label>{{ label }}<select class="form-select" name="{{ name }}">
+    <option value="">Todos</option>
+    {% for option in values %}<option value="{{ option.id }}"{% if option.id|string == filters[name] %} selected{% endif %}>{{ option.nombre }}</option>{% endfor %}
+  </select></label>
+  {% endfor %}
+  {% for name, label, values in [('estado','Estado',states), ('prioridad','Prioridad operativa',priorities)] %}
+  <label>{{ label }}<select class="form-select" name="{{ name }}">
+    <option value="">Todos</option>
+    {% for value in values %}<option{% if value == filters[name] %} selected{% endif %}>{{ value }}</option>{% endfor %}
+  </select></label>
+  {% endfor %}
+  <label>Desde<input class="form-control" type="date" name="desde" value="{{ filters.desde }}"></label>
+  <label>Hasta<input class="form-control" type="date" name="hasta" value="{{ filters.hasta }}"></label>
+  <div><button type="submit" class="btn btn-primary">Filtrar</button> <a class="btn btn-outline-secondary" href="{{ url_for('tramites.listing') }}">Limpiar</a></div>
+</form>
+{{ expedientes(page.items) }}
+{% if page.pages > 1 %}
+<nav class="d-flex gap-3 mt-3" aria-label="Paginación de expedientes">
+  {% if page.has_prev %}<a href="{{ url_for('tramites.listing', page=page.prev_num, **filters) }}">Anterior</a>{% endif %}
+  <span>Página {{ page.page }} de {{ page.pages }}</span>
+  {% if page.has_next %}<a href="{{ url_for('tramites.listing', page=page.next_num, **filters) }}">Siguiente</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}
+
