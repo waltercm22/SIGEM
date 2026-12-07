@@ -1,0 +1,34 @@
+{
+    "accuracy": 0.824,
+    "precision_macro": 0.8277741474830824,
+    "recall_macro": 0.8289661880059954,
+    "f1_macro": 0.8282756305540749,
+    "recall_prioridad_alta": 0.8185053380782918,
+    "accuracy_entrenamiento": 0.91875,
+    "tiempo_entrenamiento_segundos": 1.8417233410000335,
+    "accuracy_modelo_base": 0.45,
+    "f1_modelo_base": 0.20689655172413793,
+    "matriz_confusion": [
+        [
+            233,
+            36,
+            0
+        ],
+        [
+            44,
+            361,
+            45
+        ],
+        [
+            0,
+            51,
+            230
+        ]
+    ],
+    "orden_clases_matriz": [
+        "Baja",
+        "Media",
+        "Alta"
+    ],
+    "inferencia_promedio_ms": 64.59839130000091
+}

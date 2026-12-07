@@ -1,0 +1,45 @@
+{
+    "nombre": "SIGEM",
+    "algoritmo": "Random Forest Classifier",
+    "version_modelo": "1.0",
+    "registros_entrenamiento": 4000,
+    "registros_prueba": 1000,
+    "caracteristicas": [
+        "tipo_tramite",
+        "area_responsable",
+        "dias_transcurridos",
+        "plazo_maximo",
+        "documentos_requeridos",
+        "documentos_entregados",
+        "carga_area",
+        "nivel_complejidad",
+        "impacto_servicio"
+    ],
+    "variables_categoricas": [
+        "tipo_tramite",
+        "area_responsable",
+        "nivel_complejidad",
+        "impacto_servicio"
+    ],
+    "variables_numericas": [
+        "dias_transcurridos",
+        "plazo_maximo",
+        "documentos_requeridos",
+        "documentos_entregados",
+        "carga_area"
+    ],
+    "clases": [
+        "Alta",
+        "Baja",
+        "Media"
+    ],
+    "datos_sinteticos": true,
+    "python": "3.13.18",
+    "dependencias": {
+        "scikit-learn": "1.6.1",
+        "numpy": "2.4.6",
+        "pandas": "2.2.3",
+        "scipy": "1.16.3",
+        "joblib": "1.6.0"
+    }
+}

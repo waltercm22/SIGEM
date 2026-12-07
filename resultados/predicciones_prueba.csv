@@ -1,0 +1,4 @@
+tipo_tramite,area_responsable,dias_transcurridos,plazo_maximo,documentos_requeridos,documentos_entregados,carga_area,nivel_complejidad,impacto_servicio,prioridad_predicha,probabilidad_estimada_%
+Certificado municipal,Administracion,1,7,2,2,15,Baja,Bajo,Baja,97.15
+Licencia de funcionamiento,Desarrollo Economico,9,15,5,4,65,Media,Medio,Media,57.62
+Solicitud de servicios publicos,Servicios Municipales,19,10,3,3,130,Alta,Alto,Alta,98.03

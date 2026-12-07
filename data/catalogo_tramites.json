@@ -1,0 +1,42 @@
+{
+    "Licencia de funcionamiento": {
+        "area": "Desarrollo Economico",
+        "plazo": 15,
+        "documentos": 5
+    },
+    "Licencia de construccion": {
+        "area": "Desarrollo Urbano",
+        "plazo": 30,
+        "documentos": 8
+    },
+    "Constancia de posesion": {
+        "area": "Catastro",
+        "plazo": 20,
+        "documentos": 4
+    },
+    "Acceso a informacion publica": {
+        "area": "Secretaria General",
+        "plazo": 10,
+        "documentos": 2
+    },
+    "Reclamo administrativo": {
+        "area": "Atencion al Ciudadano",
+        "plazo": 15,
+        "documentos": 3
+    },
+    "Solicitud de servicios publicos": {
+        "area": "Servicios Municipales",
+        "plazo": 10,
+        "documentos": 3
+    },
+    "Certificado municipal": {
+        "area": "Administracion",
+        "plazo": 7,
+        "documentos": 2
+    },
+    "Tramite tributario": {
+        "area": "Administracion Tributaria",
+        "plazo": 15,
+        "documentos": 4
+    }
+}

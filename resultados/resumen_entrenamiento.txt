@@ -1,0 +1,43 @@
+
+SIGEM - SISTEMA INTELIGENTE DE GESTION MUNICIPAL
+================================================
+
+ALGORITMO
+Random Forest Classifier
+
+CONJUNTO DE DATOS
+Origen: Datos sintéticos con finalidad académica.
+Total de registros: 5000
+Variables independientes: 9
+Variable objetivo: prioridad
+
+ENTRENAMIENTO
+Registros de entrenamiento: 4000
+Registros de prueba: 1000
+Cantidad de árboles: 200
+
+RESULTADOS
+Accuracy: 82.40%
+Precision macro: 82.78%
+Recall macro: 82.90%
+F1-score macro: 82.83%
+Recall prioridad alta: 81.85%
+Accuracy entrenamiento: 91.88%
+
+MODELO DE REFERENCIA
+Accuracy: 45.00%
+F1-score macro: 20.69%
+
+RENDIMIENTO
+Tiempo de entrenamiento: 1.8417 s
+Tiempo promedio de inferencia: 64.60 ms
+
+EXPORTACION
+Archivo: modelo_prioridad.joblib
+Tamaño: 5291.08 KB
+
+LIMITACIONES
+Los datos empleados son sintéticos.
+Las métricas no representan resultados de una
+implementación municipal real.
+Las predicciones requieren supervisión humana.

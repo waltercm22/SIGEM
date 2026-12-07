@@ -1,19 +1,36 @@
-@'
+# Entornos virtuales
 .venv/
 venv/
+
+# Archivos temporales de Python
 __pycache__/
 *.pyc
 *.pyo
+.ipynb_checkpoints/
+
+# Pruebas
 .pytest_cache/
 .coverage
+
+# Variables de entorno
 .env
+
+# Base de datos y documentos privados
 instance/
 uploads/
 *.db
 *.sqlite3
+
+# Dependencias offline
 wheelhouse/
+
+# Configuracion local
 .vscode/
+
+# Archivos comprimidos de integracion
+SIGEM_Machine_Learning.zip
+
+# Archivos temporales
 *.log
 .DS_Store
 Thumbs.db
-'@ | Set-Content -Encoding ascii .gitignore
