@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Usuarios | SIGEM{% endblock %}
+{% block content %}
+<div class="list-heading"><h1>Usuarios</h1><a class="btn btn-primary" href="{{ url_for('admin.edit_user') }}">Nuevo usuario</a></div>
+<form method="get" class="filter-bar surface">
+  <div><label for="q" class="form-label">Nombre, correo o usuario</label><input id="q" name="q" value="{{ q }}" class="form-control" maxlength="254"></div>
+  <div><label for="role" class="form-label">Rol</label>
+    <select id="role" name="role" class="form-select">
+      <option value="">Todos</option>
+      {% for option in Role %}<option value="{{ option.value }}"{% if option.value == role %} selected{% endif %}>{{ option.value|capitalize }}</option>{% endfor %}
+    </select>
+  </div>
+  <div><label for="estado" class="form-label">Estado</label>
+    <select id="estado" name="estado" class="form-select">
+      <option value="">Todos</option>
+      {% for option in ('activo', 'inactivo') %}<option value="{{ option }}"{% if option == status %} selected{% endif %}>{{ option|capitalize }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-outline-primary" type="submit">Filtrar</button>
+</form>
+{% if page.items %}
+<div class="surface table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th scope="col">Cuenta</th><th scope="col">Rol y área</th><th scope="col">Estado</th><th scope="col">Registro (UTC)</th><th scope="col">Acciones</th></tr></thead>
+    <tbody>
+      {% for user in page.items %}
+      <tr>
+        <th scope="row">{{ user.nombres }} {{ user.apellidos }}
+          <small class="d-block fw-normal">{{ user.username }} · {{ user.email }}</small></th>
+        <td>{{ user.role.value|capitalize }}{% if user.area %}<small class="d-block">{{ user.area.nombre }}</small>{% endif %}</td>
+        <td><span class="status-pill {{ 'status-active' if user.activo else 'pending' }}">{{ 'Activo' if user.activo else 'Inactivo' }}</span></td>
+        <td>{{ user.fecha_creacion.strftime('%d/%m/%Y') }}</td>
+        <td>
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.edit_user', user_id=user.id) }}">Editar</a>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.reset_password', user_id=user.id) }}">Contraseña</a>
+            {% if user.id != current_user.id %}
+            <form method="post" action="{{ url_for('admin.user_status', user_id=user.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-outline-secondary" name="activo" value="{{ '0' if user.activo else '1' }}">{{ 'Desactivar' if user.activo else 'Activar' }}</button>
+            </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if page.pages > 1 %}
+<nav class="d-flex align-items-center gap-3 mt-3" aria-label="Páginas de usuarios">
+  {% if page.has_prev %}<a href="{{ url_for('admin.users', page=page.prev_num, q=q, role=role, estado=status) }}">Anterior</a>{% endif %}
+  <span>Página {{ page.page }} de {{ page.pages }}</span>
+  {% if page.has_next %}<a href="{{ url_for('admin.users', page=page.next_num, q=q, role=role, estado=status) }}">Siguiente</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}<p class="surface">No se encontraron usuarios.</p>{% endif %}
+{% endblock %}
+

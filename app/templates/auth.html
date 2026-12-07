@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "fields.html" import fields %}
+{% block title %}{{ title }} | SIGEM{% endblock %}
+{% block layout %}
+<main id="contenido" class="auth-layout">
+  <section class="auth-identity" aria-labelledby="nombre-sistema">
+    <a class="brand auth-brand" href="{{ url_for('main.home') }}">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <strong>SIGEM</strong>
+    </a>
+    <div>
+      <p class="auth-municipality">Municipalidad Provincial de Yau</p>
+      <h1 id="nombre-sistema">Sistema Inteligente de Gestión Municipal</h1>
+      <p>Proyecto académico de SENATI para facilitar la gestión municipal y el seguimiento de expedientes.</p>
+    </div>
+    <a class="auth-home" href="{{ url_for('main.home') }}">Volver al inicio</a>
+  </section>
+  <section class="auth-content" aria-labelledby="titulo-formulario">
+    <div class="auth-card">
+      {% include "flashes.html" %}
+      <h2 id="titulo-formulario">{{ title }}</h2>
+      {% if register %}<p class="section-description">Usa una contraseña de 12 a 128 caracteres.</p>{% endif %}
+      <form method="post">
+        {{ fields(form) }}
+        <button class="btn btn-primary w-100" type="submit">{{ 'Crear cuenta' if register else 'Iniciar sesión' }}</button>
+      </form>
+      <p class="mt-4 mb-0">
+        {% if register %}
+          ¿Ya tienes una cuenta? <a href="{{ url_for('auth.sign_in') }}">Inicia sesión</a>
+        {% else %}
+          ¿Necesitas una cuenta? <a href="{{ url_for('auth.register') }}">Regístrate como ciudadano</a>
+        {% endif %}
+      </p>
+    </div>
+  </section>
+</main>
+{% endblock %}
+

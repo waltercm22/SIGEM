@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "fields.html" import fields %}
+{% block title %}Mi perfil | SIGEM{% endblock %}
+{% block content %}
+<h1>Mi perfil</h1>
+<div class="surface form-card">
+  <dl>
+    <dt>Nombre de usuario</dt><dd>{{ current_user.username }}</dd>
+    <dt>Rol</dt><dd>{{ current_user.role.value|capitalize }}</dd>
+    {% if current_user.area %}
+    <dt>Área municipal</dt><dd>{{ current_user.area.nombre }}</dd>
+    {% endif %}
+  </dl>
+  <form method="post">
+    {{ fields(form) }}
+    <button class="btn btn-primary" type="submit">Guardar perfil</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('profile.password') }}">Cambiar contraseña</a>
+  </form>
+</div>
+{% endblock %}
+

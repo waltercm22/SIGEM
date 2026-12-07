@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Áreas municipales | SIGEM{% endblock %}
+{% block content %}
+<div class="list-heading"><h1>Áreas municipales</h1><a class="btn btn-primary" href="{{ url_for('admin.edit_area') }}">Nueva área</a></div>
+<form method="get" class="filter-bar surface">
+  <div><label for="q" class="form-label">Nombre o descripción del área</label><input id="q" name="q" value="{{ q }}" class="form-control" maxlength="120"></div>
+  <button class="btn btn-outline-primary" type="submit">Buscar</button>
+</form>
+{% if rows %}
+<div class="surface table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th scope="col">Área</th><th scope="col">Descripción</th><th scope="col">Estado</th><th scope="col">Trabajadores asignados</th><th scope="col">Acciones</th></tr></thead>
+    <tbody>
+      {% for area, workers in rows %}
+      <tr>
+        <th scope="row">{{ area.nombre }}</th><td>{{ area.descripcion or 'Sin descripción' }}</td>
+        <td><span class="status-pill {{ 'status-active' if area.activo else 'pending' }}">{{ 'Activa' if area.activo else 'Inactiva' }}</span></td>
+        <td>{{ workers }}</td>
+        <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.edit_area', area_id=area.id) }}">Editar</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}<p class="surface">No se encontraron áreas.</p>{% endif %}
+{% endblock %}
+

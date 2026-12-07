@@ -6,10 +6,12 @@
   <title>{% block title %}SIGEM{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/sigem.css') }}">
+  <script defer src="{{ url_for('static', filename='js/password.js') }}"></script>
   {% block scripts %}{% endblock %}
 </head>
 <body>
   <a class="visually-hidden-focusable skip-link" href="#contenido">Saltar al contenido</a>
+  {% block layout %}
   <div class="shell">
     <aside class="sidebar">
       <a class="brand" href="{{ url_for('main.home') }}">
@@ -21,18 +23,43 @@
            href="{{ url_for('main.home') }}" {% if request.endpoint == 'main.home' %}aria-current="page"{% endif %}>
           <span class="nav-icon" aria-hidden="true"></span> Inicio
         </a>
+        {% if current_user.is_authenticated %}
+        <a class="nav-item" href="{{ url_for('panel.index') }}">Mi panel</a>
+        {% if current_user.role == Role.ADMINISTRADOR %}
+        <a class="nav-item" href="{{ url_for('admin.users') }}">Usuarios</a>
+        <a class="nav-item" href="{{ url_for('admin.areas') }}">Áreas</a>
+        {% endif %}
+        <a class="nav-item" href="{{ url_for('profile.index') }}">Mi perfil</a>
+        {% else %}
         <a class="nav-item" href="{{ url_for('main.home') }}#modulos">
           <span class="nav-icon modules-icon" aria-hidden="true"></span> Módulos previstos
         </a>
+        <a class="nav-item" href="{{ url_for('auth.sign_in') }}">Iniciar sesión</a>
+        {% endif %}
       </nav>
     </aside>
     <div class="workspace">
       <header class="topbar">
         <span>Municipalidad Provincial de Yau</span>
-        <span class="project-tag">Proyecto académico · SENATI</span>
+        {% if current_user.is_authenticated %}
+        <div class="account-menu">
+          <a href="{{ url_for('profile.index') }}">{{ current_user.nombres }} {{ current_user.apellidos }}</a>
+          <span class="project-tag">{{ current_user.role.value|capitalize }}</span>
+          <form method="post" action="{{ url_for('auth.sign_out') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-outline-primary btn-sm" type="submit">Cerrar sesión</button>
+          </form>
+        </div>
+        {% else %}
+        <a class="btn btn-primary btn-sm" href="{{ url_for('auth.sign_in') }}">Iniciar sesión</a>
+        {% endif %}
       </header>
-      <main id="contenido" class="page">{% block content %}{% endblock %}</main>
+      <main id="contenido" class="page">
+        {% include "flashes.html" %}
+        {% block content %}{% endblock %}
+      </main>
     </div>
   </div>
+  {% endblock %}
 </body>
 </html>

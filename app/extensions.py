@@ -1,6 +1,10 @@
+import sqlite3
+
 from flask_login import LoginManager
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
 
 
 db = SQLAlchemy()
@@ -8,7 +12,7 @@ login = LoginManager()
 csrf = CSRFProtect()
 
 
-@login.user_loader
-def load_user(_user_id):
-    # Las sesiones permanecerán anónimas hasta implementar la autenticación.
-    return None
+@event.listens_for(Engine, "connect")
+def enable_foreign_keys(connection, _record):
+    if isinstance(connection, sqlite3.Connection):
+        connection.execute("PRAGMA foreign_keys = ON")

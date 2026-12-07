@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} | SIGEM{% endblock %}
+{% block content %}
+<section class="surface form-card">
+  <p class="section-description">Error {{ code }}</p>
+  <h1>{{ title }}</h1>
+  <p>{{ 'Tu cuenta no tiene permisos para acceder a esta página.' if code == 403 else 'Verifica la dirección o vuelve al inicio.' }}</p>
+  <a class="btn btn-primary" href="{{ url_for('main.home') }}">Volver al inicio</a>
+</section>
+{% endblock %}
+

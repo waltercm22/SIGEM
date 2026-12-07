@@ -9,14 +9,13 @@ from .services.metrics import load_metrics
 bp = Blueprint("main", __name__)
 
 PENDING_MODULES = (
-    "Usuarios y acceso",
     "Trámites y seguimiento",
     "Gestión documental",
     "Recomendaciones de prioridad",
     "Notificaciones",
-    "Panel administrativo y reportes",
+    "Reportes",
     "Convocatorias y currículos",
-    "Comentarios y auditoría",
+    "Comentarios",
 )
 
 

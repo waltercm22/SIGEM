@@ -65,7 +65,9 @@ def test_private_paths_are_not_served(app):
 def test_new_user_defaults_to_citizen(app):
     with app.app_context():
         db.create_all()
-        user = User(username="usuario_ficticio")
+        user = User(username="usuario_ficticio", nombres="Usuario", apellidos="Ficticio",
+                    email="ficticio@example.test")
+        user.set_password("prueba-ficticia-123")
         db.session.add(user)
         db.session.commit()
         assert user.role is Role.CIUDADANO

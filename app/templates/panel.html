@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} | SIGEM{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<p class="section-description">Bienvenido, {{ current_user.nombres }}.</p>
+{% if current_user.area %}
+  <div class="surface"><h2 class="h5">Área asignada</h2><p class="mb-0">{{ current_user.area.nombre }}</p></div>
+{% elif current_user.role == Role.ADMINISTRADOR %}
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-primary" href="{{ url_for('admin.users') }}">Administrar usuarios</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('admin.areas') }}">Administrar áreas</a>
+  </div>
+{% else %}
+  <a class="btn btn-primary" href="{{ url_for('profile.index') }}">Gestionar mi perfil</a>
+{% endif %}
+<section class="section">
+  <h2>Módulos previstos</h2>
+  <ul class="module-grid list-unstyled">
+    {% for module in modules %}<li>{{ module }} <span class="pending">Pendiente</span></li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}
+
