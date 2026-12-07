@@ -43,9 +43,11 @@ def matches(text, requirements):
     return [bool(normalize(value)) and f" {normalize(value)} " in normalized for value in requirements]
 
 
-def download(payload, filename):
-    response = send_file(BytesIO(payload), mimetype="application/pdf", as_attachment=True,
+def download(payload, filename, *, inline=False):
+    response = send_file(BytesIO(payload), mimetype="application/pdf", as_attachment=not inline,
                          download_name=filename, max_age=0)
     response.headers["X-Content-Type-Options"] = "nosniff"
+    if inline:
+        response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
     return response
 

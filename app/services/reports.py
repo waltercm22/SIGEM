@@ -5,7 +5,9 @@ from reportlab.lib import colors
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import LongTable, Paragraph, SimpleDocTemplate, Spacer, TableStyle
 
+from config import ROOT
 from app.models import utc_now
+from .dates import lima
 from .pdf_files import download
 
 
@@ -33,13 +35,15 @@ def report(title, columns, rows, filename, *, notes=()):
     if not rows:
         story.append(paragraph("No hay registros para los filtros seleccionados.", styles["BodyText"]))
     story.extend([Spacer(1, 10), table])
-    generated = utc_now().strftime("%d/%m/%Y %H:%M UTC")
+    generated = lima(utc_now())
 
     def page(canvas, layout):
         canvas.setTitle(title)
         canvas.setFillColor(colors.HexColor("#122B49"))
         canvas.setFont("Helvetica-Bold", 10)
-        canvas.drawString(38, layout.pagesize[1] - 27, "SIGEM · Sistema Inteligente de Gestión Municipal")
+        canvas.drawImage(str(ROOT / "app" / "static" / "img" / "escudo-yau.png"),
+                         38, layout.pagesize[1] - 38, width=22, height=25, mask="auto")
+        canvas.drawString(68, layout.pagesize[1] - 29, "SIGEM · Municipalidad Provincial de Yau")
         canvas.setFont("Helvetica", 9)
         canvas.drawString(38, 23, f"Generado: {generated}")
         canvas.drawRightString(layout.pagesize[0] - 38, 23, f"Página {layout.page}")

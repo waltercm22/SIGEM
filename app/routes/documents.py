@@ -5,11 +5,10 @@ from flask_wtf.file import FileField, FileRequired
 from sqlalchemy import distinct, func, select
 from wtforms import SelectField, TextAreaField
 from wtforms.fields import SelectChoice
-from wtforms.validators import Length
 
 from app.completion_models import DOC_STATES, Documento
 from app.extensions import db
-from app.forms import trimmed
+from app.forms import Length, trimmed
 from app.models import Role
 from app.routes.tramites import choices, find_item, staff
 from app.services.accounts import lock_account, roles_required
@@ -58,7 +57,7 @@ def listing(item_id):
 @roles_required(Role.CIUDADANO)
 def upload(item_id):
     item = find_item(item_id)
-    if item.estado == "Resuelto" or not item.documentos_requeridos:
+    if item.finalizado or not item.documentos_requeridos:
         abort(409)
     form = UploadForm()
     form.requisito.choices = [SelectChoice(n, f"Requisito {n}") for n in range(1, item.documentos_requeridos + 1)]
@@ -70,7 +69,7 @@ def upload(item_id):
         else:
             lock_account(current_user)
             db.session.refresh(item)
-            if item.estado == "Resuelto":
+            if item.finalizado:
                 abort(409)
             duplicate = db.session.scalar(select(Documento.id).where(
                 Documento.tramite_id == item.id, Documento.huella == digest
@@ -111,7 +110,7 @@ def review(item_id, doc_id):
     if request.method == "POST":
         lock_account(current_user)
     item, row = document(item_id, doc_id)
-    if item.estado == "Resuelto":
+    if item.finalizado:
         abort(409)
     form = ReviewForm(obj=row)
     if form.validate_on_submit():

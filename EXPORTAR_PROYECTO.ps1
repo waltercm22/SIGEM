@@ -1,24 +1,10 @@
 [CmdletBinding()]
 param(
     [string]$Destino = (Join-Path $PSScriptRoot ("SIGEM-portable-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".zip")),
-    [switch]$IncluirWheelhouse,
-    [string]$BaseFicticia,
-    [switch]$ConfirmarDatosFicticios
+    [switch]$IncluirWheelhouse
 )
 
 $ErrorActionPreference = "Stop"
-if ($BaseFicticia -and -not $ConfirmarDatosFicticios) {
-    throw "Confirma que la base cerrada solo contiene datos y documentos ficticios autorizados."
-}
-if ($BaseFicticia) {
-    $demo = Get-Item -LiteralPath $BaseFicticia
-    if ($demo.PSIsContainer -or $demo.Extension -ne ".db" -or
-        ($demo.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "Indica una base SQLite .db." }
-    if ((Test-Path -LiteralPath ($demo.FullName + "-wal")) -or
-        (Test-Path -LiteralPath ($demo.FullName + "-journal"))) {
-        throw "Cierra el sistema que utiliza esta base antes de exportar."
-    }
-}
 
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -49,9 +35,6 @@ try {
     $archive = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Create)
     try {
         foreach ($relative in $files) { Add-ProjectTree $relative }
-        if ($BaseFicticia) {
-            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $demo.FullName, "instance/sigem.db")
-        }
     } finally { $archive.Dispose() }
 } finally { $stream.Dispose() }
 Write-Output "ZIP portable: $destination"

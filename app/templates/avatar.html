@@ -1,0 +1,7 @@
+{% macro avatar(user, size='', photo_url=none) %}
+<span class="account-avatar {{ size }}" aria-hidden="true">
+{% if user.tiene_foto %}<img src="{{ photo_url or url_for('profile.photo') }}" alt="">
+{% else %}{{ user.nombres[:1] }}{{ user.apellidos[:1] }}{% endif %}
+</span>
+{% endmacro %}
+

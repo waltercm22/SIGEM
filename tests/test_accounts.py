@@ -1,4 +1,5 @@
 import re
+from zlib import crc32
 
 import pytest
 from sqlalchemy import URL, func, select, text
@@ -16,12 +17,18 @@ ROOT_EMAIL = "admin@example.test"
 
 
 @pytest.fixture
-def app(tmp_path):
-    return create_app({
+def app(tmp_path, monkeypatch):
+    application = create_app({
         "TESTING": True,
+        "MAIL_MODE": "real",
+        "SESSION_IDLE_SECONDS": 900, "SESSION_ABSOLUTE_SECONDS": 3600, "SESSION_WARNING_SECONDS": 60,
         "SECRET_KEY": "sigem-clave-ficticia-de-testing",
         "SQLALCHEMY_DATABASE_URI": URL.create("sqlite", database=str(tmp_path / "test.db")),
     })
+    outbox = {}
+    application.extensions["test_otp"] = outbox
+    monkeypatch.setattr("app.services.mail.send_otp", lambda user, code: outbox.update({user.email: code}))
+    return application
 
 
 @pytest.fixture
@@ -30,7 +37,7 @@ def ready(app):
     result = runner.invoke(args=["init-db"])
     assert result.exit_code == 0, result.output
     result = runner.invoke(args=["create-admin"],
-                           input=f"adminlocal\nNombre\nPrueba\n{ROOT_EMAIL}\n{PASSWORD}\n{PASSWORD}\n")
+                           input=f"adminlocal\nNombre\nPrueba\n{ROOT_EMAIL}\n{mock_dni('adminlocal')}\n{PASSWORD}\n{PASSWORD}\n")
     assert result.exit_code == 0, (result.output, result.exception)
     return app
 
@@ -44,10 +51,21 @@ def post(client, path, data, token_from=None):
 
 def account(username="ciudadano", email="persona@example.test"):
     return {"nombres": "Nombre", "apellidos": "Prueba", "username": username,
-            "email": email, "password": PASSWORD, "confirm": PASSWORD}
+            "email": email, "dni": mock_dni(username), "password": PASSWORD, "confirm": PASSWORD}
+
+
+def mock_dni(username):
+    return f"{crc32(username.encode()) % 10**8:08d}"
 
 
 def sign_in(client, email=ROOT_EMAIL, password=PASSWORD, suffix=""):
+    result = password_step(client, email, password, suffix)
+    if result.location == "/verificar-acceso":
+        return post(client, result.location, {"codigo": client.application.extensions["test_otp"][email]})
+    return result
+
+
+def password_step(client, email=ROOT_EMAIL, password=PASSWORD, suffix=""):
     return post(client, "/iniciar-sesion" + suffix, {"email": email, "password": password})
 
 
@@ -75,7 +93,7 @@ def test_init_db_idempotent_and_foreign_keys(ready):
         after = {area.nombre: area.id for area in db.session.scalars(select(Area))}
         assert after == before
         assert db.session.scalar(text("PRAGMA foreign_keys")) == 1
-        user = User(username="invalido", email="invalid@example.test", nombres="N", apellidos="A",
+        user = User(username="invalido", email="invalid@example.test", nombres="N", apellidos="A", dni=mock_dni("invalido"),
                     role=Role.TRABAJADOR, area_id=999999)
         user.set_password(PASSWORD)
         db.session.add(user)
@@ -98,7 +116,7 @@ def test_init_db_preserves_incompatible_table(app):
 
 def test_public_registration_normalizes_hides_password_and_prevents_privilege(ready):
     client = ready.test_client()
-    data = {**account(email=" Persona@Example.Test "), "role": "administrador", "area_id": "1", "activo": "0"}
+    data = {**account(email="Persona@Example.Test"), "role": "administrador", "area_id": "1", "activo": "0"}
     assert post(client, "/registro", data).status_code == 302
     duplicate = post(client, "/registro", account("distinto"))
     assert "El correo ya está registrado" in duplicate.get_data(as_text=True)
@@ -201,11 +219,12 @@ def test_profile_data_and_password_have_separate_controls(ready):
     assert "correo ya está registrado" in post(client, "/perfil/", data).get_data(as_text=True)
     data.update(email=" Nueva@Example.Test ", role="administrador", area_id="1", activo="0")
     assert post(client, "/perfil/", data).status_code == 302
+    assert sign_in(client, "nueva@example.test").status_code == 302
     credentials = {"password": NEW_PASSWORD, "confirm": NEW_PASSWORD, "current_password": "incorrecta"}
     assert "contraseña actual es incorrecta" in post(client, "/perfil/contrasena", credentials).get_data(as_text=True)
     credentials["current_password"] = PASSWORD
     assert post(client, "/perfil/contrasena", credentials).status_code == 302
-    assert client.get("/perfil/").status_code == 200
+    assert client.get("/perfil/").status_code == 302
     assert sign_in(ready.test_client(), "nueva@example.test", NEW_PASSWORD).status_code == 302
     with ready.app_context():
         user = db.session.scalar(select(User).where(User.email == "nueva@example.test"))

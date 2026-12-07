@@ -1,15 +1,22 @@
 import csv
 
-from flask import Blueprint, abort, render_template, send_from_directory
+from flask import Blueprint, abort, current_app, render_template, send_from_directory
+from flask_wtf import FlaskForm
 from sqlalchemy import select
+from wtforms import SelectField
+from wtforms.fields import SelectChoice
+from wtforms.validators import InputRequired, NumberRange
 
 from config import ROOT
 from app.extensions import db
 from app.models import Role
 from app.services.accounts import roles_required
 from app.services.metrics import load_metrics
-from app.services.prediction import model_info
-from app.tramite_models import TipoTramite
+from app.services.prediction import FEATURES, model_info, predict
+from app.services.catalog import training_catalog
+from app.services.display import label
+from app.routes.tramites import CountField, choices
+from app.tramite_models import COMPLEXITIES, IMPACTS, TipoTramite
 
 
 bp = Blueprint("evaluation", __name__, url_prefix="/admin")
@@ -19,18 +26,60 @@ CHARTS = {
     "07_matriz_confusion.png": "Matriz de confusión",
     "08_importancia_caracteristicas.png": "Importancia de características",
 }
+CASES = [
+    ("Certificado municipal", "Administracion", 1, 7, 2, 2, 15, "Baja", "Bajo"),
+    ("Licencia de funcionamiento", "Desarrollo Economico", 9, 15, 5, 4, 65, "Media", "Medio"),
+    ("Solicitud de servicios publicos", "Servicios Municipales", 19, 10, 3, 3, 130, "Alta", "Alto"),
+]
 
 
-@bp.get("/evaluacion-modelo")
+def count_field(label_text, minimum=0):
+    return CountField(label_text, validators=[InputRequired("Ingresa un valor."),
+                      NumberRange(min=minimum, max=9999, message=f"Usa un entero entre {minimum} y 9999.")],
+                      render_kw={"inputmode": "numeric", "step": 1})
+
+
+class SimulationForm(FlaskForm):
+    tipo_tramite = SelectField("Tipo de trámite")
+    area_responsable = SelectField("Área responsable")
+    dias_transcurridos = count_field("Días transcurridos")
+    plazo_maximo = count_field("Plazo de referencia", 1)
+    documentos_requeridos = count_field("Documentos requeridos")
+    documentos_entregados = count_field("Documentos entregados")
+    carga_area = count_field("Carga del área")
+    nivel_complejidad = SelectField("Complejidad", choices=choices(COMPLEXITIES))
+    impacto_servicio = SelectField("Impacto", choices=choices(IMPACTS))
+
+
+@bp.route("/evaluacion-modelo", methods=["GET", "POST"])
 @admin_only
 def model():
+    form = SimulationForm()
+    entries = training_catalog()
+    form.tipo_tramite.choices = [SelectChoice(name, label(name)) for name in sorted(entries)]
+    form.area_responsable.choices = [SelectChoice(name, label(name))
+                                    for name in sorted({entry["area"] for entry in entries.values()})]
+    estimate = None
+    error = None
+    if form.validate_on_submit():
+        if entries[form.tipo_tramite.data]["area"] != form.area_responsable.data:
+            form.area_responsable.errors.append("Selecciona el área que corresponde al tipo de trámite.")
+        elif form.documentos_entregados.data > form.documentos_requeridos.data:
+            form.documentos_entregados.errors.append("La cantidad entregada supera la requerida.")
+        else:
+            try:
+                estimate = predict({name: getattr(form, name).data for name in FEATURES})
+            except Exception:
+                current_app.logger.exception("El simulador no pudo ejecutar el modelo.")
+                error = "No se pudo calcular el escenario. Comprueba el modelo y sus dependencias."
     path = ROOT / "resultados" / "importancia_caracteristicas.csv"
     importance = []
     if path.is_file():
         with path.open(encoding="utf-8-sig", newline="") as source:
             importance = list(csv.DictReader(source))
     return render_template("index.html", metrics=load_metrics(), info=model_info(),
-                           importance=importance, charts=CHARTS)
+                           importance=importance, charts=CHARTS, form=form, estimate=estimate, error=error,
+                           cases=[dict(zip(FEATURES, values, strict=True)) for values in CASES])
 
 
 @bp.get("/evaluacion-modelo/graficos/<filename>")

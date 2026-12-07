@@ -143,7 +143,7 @@ def test_staff_transitions_validation_audits_internal_notes_and_notifications(re
         item.fecha_registro = utc_now() - timedelta(days=item.plazo_maximo + 2)
         db.session.commit()
         summary, recent, charts = dashboard(user)
-        assert tuple(summary) == (1, 1, 0, 0, 1, 1)
+        assert tuple(summary) == (1, 1, 0, 0, 1, 1, 0)
         assert len(recent) == 1 and len(charts) == 4
     assert visitor.get("/notificaciones/contador").json["pendientes"] == 4
     assert post(worker, f"/notificaciones/{notification_id}/leer", {}, "/perfil/").status_code == 404

@@ -4,14 +4,20 @@
 {% block content %}
 <div class="list-heading"><h1>Convocatorias laborales</h1>
 {% if current_user.role == Role.ADMINISTRADOR %}<a class="btn btn-primary" href="{{ url_for('recruitment.edit') }}">Nueva convocatoria</a>{% endif %}</div>
+{% if current_user.role == Role.CIUDADANO %}
+<nav class="d-flex gap-3 mb-3" aria-label="Estado de convocatoria">
+<a href="{{ url_for('recruitment.listing') }}"{% if opened %} aria-current="page"{% endif %}>Abiertas</a>
+<a href="{{ url_for('recruitment.listing', estado='todas') }}"{% if not opened %} aria-current="page"{% endif %}>Todas</a>
+</nav>
+{% endif %}
 <div class="dashboard-charts">
 {% for call in page.items %}
 <article class="surface">
 <h2 class="h5"><a href="{{ url_for('recruitment.detail', call_id=call.id) }}">{{ call.titulo }}</a></h2>
-<p class="mb-1">{{ call.estado }} · {{ call.inicio.strftime('%d/%m/%Y') }} a {{ call.cierre.strftime('%d/%m/%Y') }}</p>
+<p class="mb-1">{{ call.estado }} · {{ call.inicio|lima }} a {{ call.cierre|lima }}</p>
 </article>
 {% else %}<p class="surface">No hay convocatorias para mostrar.</p>{% endfor %}
 </div>
-{{ pages(page, 'recruitment.listing') }}
+{{ pages(page, 'recruitment.listing', {'estado': 'abiertas' if opened else 'todas'}) }}
 {% endblock %}
 

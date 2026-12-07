@@ -1,6 +1,6 @@
 from functools import wraps
 
-from flask import abort
+from flask import abort, g
 from flask_login import current_user, login_required
 from sqlalchemy import func, select, text
 
@@ -29,6 +29,12 @@ def lock_account(user):
     lock_writes()
     token = user.session_id
     db.session.refresh(user)
+    active_session = getattr(g, "auth_session", None)
+    if active_session is not None:
+        from .access import now, remaining
+        db.session.refresh(active_session)
+        if active_session.revoked or not remaining(active_session, now()):
+            abort(403)
     if not user.activo or user.session_id != token:
         abort(403)
 
@@ -48,7 +54,7 @@ def audit(action, module, detail, actor=None):
     return event
 
 
-def identity_conflicts(email, username=None, exclude_id=None):
+def identity_conflicts(email, username=None, exclude_id=None, *, dni=None):
     def exists(column, value):
         query = select(User.id).where(column == value)
         if exclude_id is not None:
@@ -59,6 +65,7 @@ def identity_conflicts(email, username=None, exclude_id=None):
         field: message for field, message, column, value in (
             ("email", "El correo ya está registrado.", User.email, email),
             ("username", "El nombre de usuario ya está registrado.", User.username, username),
+            ("dni", "No se puede registrar ese DNI. Comunícate con la administración si ya tienes cuenta.", User.dni, dni),
         ) if value is not None and exists(column, value)
     }
 

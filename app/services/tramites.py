@@ -6,8 +6,9 @@ from sqlalchemy.dialects.sqlite import insert
 
 from app.extensions import db
 from app.models import Role, User, utc_now
-from app.tramite_models import HistorialTramite, Notificacion, Prediccion, Tramite
+from app.tramite_models import TERMINAL, HistorialTramite, Notificacion, Prediccion, Tramite
 from .accounts import audit
+from .display import label
 from . import prediction
 
 
@@ -32,7 +33,7 @@ def latest_prediction(item):
 
 def features_for(item):
     count = db.session.scalar(select(func.count(Tramite.id)).where(
-        Tramite.area_id == item.area_id, Tramite.estado != "Resuelto", Tramite.id != item.id
+        Tramite.area_id == item.area_id, Tramite.estado.not_in(TERMINAL), Tramite.id != item.id
     ))
     return {
         "tipo_tramite": item.tipo.nombre,
@@ -54,26 +55,30 @@ def notify(item, user_id, kind, title, message, event_key, when=None):
     ).on_conflict_do_nothing(index_elements=[Notificacion.clave]))
 
 
-def alert_high(item):
-    if item.estado == "Resuelto" or item.prioridad_operativa != "Alta":
-        return
+def area_recipients(item, *, fallback=True):
     workers = select(User.id).where(
         User.role == Role.TRABAJADOR, User.activo.is_(True), User.area_id == item.area_id
     )
     if item.demo_key:
         workers = workers.where(User.email.startswith("sigem.demo.t"), User.email.endswith("@example.test"))
     recipients = db.session.scalars(workers).all()
-    if not recipients and not item.demo_key:
+    if not recipients and not item.demo_key and fallback:
         recipients = db.session.scalars(select(User.id).where(
             User.role == Role.ADMINISTRADOR, User.activo.is_(True)
         )).all()
-    for recipient in recipients:
+    return recipients
+
+
+def alert_high(item):
+    if item.finalizado or item.prioridad_operativa != "Alta":
+        return
+    for recipient in area_recipients(item):
         notify(item, recipient, "prioridad", "Revisar expediente de prioridad alta",
                f"Revisa la prioridad de {item.codigo_expediente}.", "alta")
 
 
 def evaluate(item, reason, actor=None):
-    if item.estado == "Resuelto":
+    if item.finalizado:
         return False
     features = features_for(item)
     previous = latest_prediction(item)
@@ -124,7 +129,10 @@ def register(citizen, kind, subject, description, *, registered=None, demo_key=N
     db.session.flush()
     record(item, citizen, "registrar_tramite", public=True, when=now)
     notify(item, citizen.id, "registro", "Solicitud registrada",
-           f"Se registró {item.codigo_expediente}.", "registro", when=now)
+           f"Se registró {item.codigo_expediente}. Área responsable: {label(item.area.nombre)}.", "registro", when=now)
+    for recipient in area_recipients(item, fallback=False):
+        notify(item, recipient, "asignacion", "Solicitud asignada a tu área",
+               f"Consulta el expediente {item.codigo_expediente}.", "area")
     evaluate(item, "Registro inicial", citizen)
     return item
 
@@ -134,13 +142,17 @@ def change_state(item, state, observation, actor):
     item.estado = state
     if actor.role == Role.TRABAJADOR:
         item.trabajador_id = actor.id
-    if state == "Resuelto":
+    if state in TERMINAL:
         item.fecha_resolucion = utc_now()
     event = record(item, actor, "cambiar_estado", observation, previous=old, public=True)
     db.session.flush()
-    title = {"Observado": "Documentación por subsanar", "Resuelto": "Expediente resuelto"}.get(
+    title = {"Observado": "Documentación por subsanar", "Resuelto": "Expediente resuelto",
+             "Rechazado": "Decisión desfavorable registrada"}.get(
         state, "Estado actualizado"
     )
     notify(item, item.ciudadano_id, "estado", title,
            f"{item.codigo_expediente} pasó a {state}.", f"estado:{event.id}")
+    if state in TERMINAL:
+        notify(item, item.ciudadano_id, "valoracion", "Ya puedes calificar la atención",
+               f"Comparte tu valoración de {item.codigo_expediente}.", "valorar")
 

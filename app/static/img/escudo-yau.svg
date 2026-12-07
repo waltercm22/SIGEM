@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 180" role="img" aria-labelledby="titulo">
+  <title id="titulo">Yau · Escudo del prototipo académico SIGEM</title>
+  <defs>
+    <clipPath id="campo"><path d="M18 37 80 14l62 23v49c0 38-24 63-62 80-38-17-62-42-62-80Z"/></clipPath>
+  </defs>
+  <path fill="#122b49" d="M8 30 80 3l72 27v56c0 45-29 74-72 92C37 160 8 131 8 86Z"/>
+  <path fill="#d4aa56" d="M14 34 80 9l66 25v52c0 41-26 68-66 85-40-17-66-44-66-85Z"/>
+  <g clip-path="url(#campo)">
+    <path fill="#e5eff6" d="M17 13h126v154H17Z"/>
+    <circle fill="#e9b64e" cx="105" cy="50" r="15"/>
+    <path fill="#486988" d="M13 105 55 49l22 25 13-16 59 49Z"/>
+    <path fill="#f6fafc" d="m38 70 17-21 18 21-9-4-8 7-7-7Zm41 2 11-14 16 15-11-3-5 5-5-5Z"/>
+    <path fill="#59805a" d="M14 100q27-19 56-7 36 15 80-5v80H10Z"/>
+    <path fill="#2e654e" d="M15 127q40-15 68-8 41 8 67-12v61H12Z"/>
+    <path fill="#162f47" d="M48 98 80 81l32 17v5h-5v24H53v-24h-5Z"/>
+    <path fill="#fff3d4" d="m60 98 20-11 20 11Zm-2 6h44v19H58Z"/>
+    <path fill="#162f47" d="M64 108h6v10h-6Zm13 0h6v15h-6Zm13 0h6v10h-6Z"/>
+    <path fill="#122b49" d="M14 137h134v31H14Z"/>
+    <path stroke="#d4aa56" stroke-width="2" d="M16 137h130"/>
+    <text x="80" y="153" fill="#fff3d4" font-family="Arial,sans-serif" font-size="15" font-weight="bold" text-anchor="middle" letter-spacing="4">YAU</text>
+  </g>
+</svg>
+

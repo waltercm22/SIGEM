@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Verificar acceso | SIGEM{% endblock %}
+{% block scripts %}<script defer src="{{ asset('js/access.js') }}"></script>{% endblock %}
+{% block layout %}
+<main class="otp-layout" id="contenido">
+<section class="auth-card">
+  <p class="municipal-brand section-description"><img class="yau-crest" src="{{ asset('img/escudo-yau.svg') }}" alt="">SIGEM · Municipalidad Provincial de Yau</p>
+  <h1 class="h3">Confirma tu identidad</h1>
+  {% if config.MAIL_MODE == 'demo' %}<p class="alert alert-info">Modo demostración · consulta el buzón local autorizado.</p>{% endif %}
+  {% include "flashes.html" %}
+  <p>Introduce el código de seis dígitos enviado a tu correo.</p>
+  <form method="post" data-otp data-sin-contador>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <fieldset class="mb-3"><legend class="visually-hidden">Código de verificación</legend>
+    <div class="otp-grid">
+      {% for i in range(6) %}
+      <input class="form-control" name="d{{ i }}" aria-label="Dígito {{ i + 1 }}" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="{{ 'one-time-code' if i == 0 else 'off' }}" required>
+      {% endfor %}
+    </div></fieldset>
+    <p>Caduca en <strong data-otp-expires="{{ expires }}">{{ expires|duracion }}</strong> · {{ attempts }} intentos disponibles</p>
+    <button class="btn btn-primary w-100" type="submit">Verificar código</button>
+  </form>
+  <div class="d-flex justify-content-between flex-wrap gap-2 mt-3">
+    {% if can_resend %}
+    <form method="post" action="{{ url_for('auth.resend') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-outline-primary" data-otp-wait="{{ wait }}" type="submit">Reenviar código{% if wait %} ({{ wait }} s){% endif %}</button>
+    </form>
+    {% else %}<p class="section-description">Reenvío no disponible.</p>{% endif %}
+    <form method="post" action="{{ url_for('auth.cancel') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-link" type="submit">Volver al inicio de sesión</button>
+    </form>
+  </div>
+</section>
+</main>
+{% endblock %}
+

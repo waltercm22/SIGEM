@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from sqlalchemy import URL
 
@@ -22,7 +24,12 @@ def test_home(app):
     response = client.get("/")
     assert response.status_code == 302
     assert response.location == "/iniciar-sesion"
-    assert "Sistema Inteligente de Gestión Municipal" in client.get(response.location).get_data(as_text=True)
+    login = client.get(response.location)
+    assert login.headers["Cache-Control"] == "no-store"
+    html = login.get_data(as_text=True)
+    assert "Sistema Inteligente de Gestión Municipal" in html
+    versioned = re.search(r'href="(/static/vendor/bootstrap\.min\.css\?v=\d+)"', html)[1]
+    assert client.get(versioned).headers["Cache-Control"] == "public, max-age=86400"
     assert client.get("/static/vendor/bootstrap.min.css").status_code == 200
     assert client.get("/static/vendor/chart.umd.js").status_code == 200
 
@@ -64,7 +71,7 @@ def test_private_paths_are_not_served(app):
 def test_new_user_defaults_to_citizen(app):
     with app.app_context():
         db.create_all()
-        user = User(username="usuario_ficticio", nombres="Usuario", apellidos="Ficticio",
+        user = User(username="usuario_ficticio", nombres="Usuario", apellidos="Ficticio", dni="09990000",
                     email="ficticio@example.test")
         user.set_password("prueba-ficticia-123")
         db.session.add(user)

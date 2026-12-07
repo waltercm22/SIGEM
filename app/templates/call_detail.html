@@ -5,9 +5,9 @@
 {% block content %}
 <a href="{{ url_for('recruitment.listing') }}">Volver a convocatorias</a>
 <div class="list-heading mt-2"><h1>{{ call.titulo }}</h1>
-{% if staff %}<a class="btn btn-outline-primary" href="{{ url_for('recruitment.edit', call_id=call.id) }}">Editar convocatoria</a>{% endif %}</div>
+{% if current_user.role == Role.ADMINISTRADOR %}<a class="btn btn-outline-primary" href="{{ url_for('recruitment.edit', call_id=call.id) }}">Editar convocatoria</a>{% endif %}</div>
 <section class="surface">
-<p>{{ call.estado }} · {{ call.inicio.strftime('%d/%m/%Y') }} a {{ call.cierre.strftime('%d/%m/%Y') }} (UTC)</p>
+<p>{{ call.estado }} · {{ call.inicio|lima }} a {{ call.cierre|lima }}</p>
 <p class="preserve-lines">{{ call.descripcion }}</p>
 <h2 class="h5">Requisitos profesionales</h2><ul>{% for rule in call.requisitos %}<li>{{ rule }}</li>{% endfor %}</ul>
 </section>
@@ -17,15 +17,15 @@
 <div class="surface table-responsive"><table class="table align-middle">
 <thead><tr><th>Cuenta</th><th>Currículo</th><th>Estado</th><th>Observación</th>{% if staff %}<th>Revisión</th>{% endif %}</tr></thead>
 <tbody>{% for entry in page.items %}
-<tr><th scope="row">{{ entry.usuario.username }}</th><td><a href="{{ url_for('recruitment.file', application_id=entry.id) }}">{{ entry.nombre }}</a></td>
-<td>{{ entry.estado }}</td><td>{{ entry.observacion or '—' }}</td>
+<tr><th scope="row"><a href="{{ url_for('recruitment.application', application_id=entry.id) }}">{{ entry.code }}</a></th><td><a href="{{ url_for('recruitment.file', application_id=entry.id) }}">{{ entry.nombre }}</a></td>
+<td>{{ entry.status }}</td><td>{{ entry.observacion or '—' }}</td>
 {% if staff %}<td><a href="{{ url_for('recruitment.review', application_id=entry.id) }}">Revisar</a></td>{% endif %}</tr>
 {% endfor %}</tbody></table></div>
 {{ pages(page, 'recruitment.detail', {'call_id': call.id}) }}
 {% elif current_user.role == Role.CIUDADANO and call.abierta %}
 <form method="post" enctype="multipart/form-data" class="surface form-card">
 <p>Adjunta un PDF de hasta 10 MB.</p>{{ fields(form) }}
-<button class="btn btn-primary">Enviar postulación</button></form>
+<button class="btn btn-primary">Confirmar postulación</button></form>
 {% else %}<p class="surface">No hay postulaciones para mostrar.</p>{% endif %}
 </section>
 {% endblock %}

@@ -1,14 +1,20 @@
 <!doctype html>
+{% from "avatar.html" import avatar %}
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="{{ asset('img/escudo-yau.svg') }}">
   <title>{% block title %}SIGEM{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/sigem.css') }}">
-  <script defer src="{{ url_for('static', filename='js/password.js') }}"></script>
+  <link rel="stylesheet" href="{{ asset('vendor/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/sigem.css') }}">
+  <script defer src="{{ asset('js/password.js') }}"></script>
+  <script defer src="{{ asset('js/forms.js') }}"></script>
   {% block scripts %}{% endblock %}
-  {% if current_user.is_authenticated %}<script defer src="{{ url_for('static', filename='js/workspace.js') }}"></script>{% endif %}
+  {% if current_user.is_authenticated %}
+  <script defer src="{{ asset('js/workspace.js') }}"></script>
+  <script defer src="{{ asset('js/access.js') }}"></script>
+  {% endif %}
 </head>
 <body>
   <a class="visually-hidden-focusable skip-link" href="#contenido">Saltar al contenido</a>
@@ -16,7 +22,7 @@
   <div class="shell">
     <aside class="sidebar">
       <a class="brand" href="{{ url_for('main.home') }}">
-        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <img class="yau-crest" src="{{ asset('img/escudo-yau.svg') }}" alt="">
         <span><strong>SIGEM</strong><small>Gestión municipal</small></span>
       </a>
       <nav aria-label="Navegación administrativa">
@@ -25,13 +31,15 @@
           ('panel.index', 'Mi panel', request.blueprint == 'panel'),
           ('tramites.listing', 'Mis trámites' if current_user.role == Role.CIUDADANO else 'Expedientes', request.blueprint == 'tramites'),
           ('notifications.inbox', 'Notificaciones', request.blueprint == 'notifications'),
-          ('recruitment.listing', 'Convocatorias', request.blueprint == 'recruitment'),
+          ('recruitment.listing', 'Convocatorias', request.endpoint in ('recruitment.listing', 'recruitment.detail', 'recruitment.edit')),
+          ('recruitment.applications', 'Mis postulaciones' if current_user.role == Role.CIUDADANO else 'Postulaciones',
+           request.blueprint == 'recruitment' and request.endpoint not in ('recruitment.listing', 'recruitment.detail', 'recruitment.edit')),
           ('profile.index', 'Mi perfil', request.blueprint == 'profile')
         ] %}
         <p class="nav-label">Gestión general</p>
-        {% for endpoint, label, active in links %}
+        {% for endpoint, label, active in links if current_user.role != Role.TRABAJADOR or (endpoint != 'recruitment.listing' and (endpoint != 'recruitment.applications' or has_assignments)) %}
         <a class="nav-item{% if active %} active{% endif %}" href="{{ url_for(endpoint) }}"{% if active %} aria-current="page"{% endif %}>
-          <span class="nav-icon {{ 'modules-icon' if loop.index is even }}" aria-hidden="true"></span>{{ label }}
+          <span class="nav-icon icon-{{ endpoint.split('.')[0] }}{% if endpoint == 'recruitment.applications' %} icon-list{% endif %}" aria-hidden="true"></span>{{ label }}
           {% if endpoint == 'notifications.inbox' %}<span class="nav-counter" data-notification-url="{{ url_for('notifications.count') }}" aria-label="Notificaciones pendientes" hidden></span>{% endif %}
         </a>
         {% endfor %}
@@ -45,7 +53,7 @@
           ('oversight.satisfaction', 'Satisfacción', request.endpoint == 'oversight.satisfaction'),
           ('oversight.audit_log', 'Auditoría', request.endpoint == 'oversight.audit_log')
         ] %}
-        <a class="nav-item{% if active %} active{% endif %}" href="{{ url_for(endpoint) }}"{% if active %} aria-current="page"{% endif %}><span class="nav-icon modules-icon" aria-hidden="true"></span>{{ label }}</a>
+        <a class="nav-item{% if active %} active{% endif %}" href="{{ url_for(endpoint) }}"{% if active %} aria-current="page"{% endif %}><span class="nav-icon icon-{{ endpoint.split('.')[1] }}" aria-hidden="true"></span>{{ label }}</a>
         {% endfor %}
         {% endif %}
         {% else %}
@@ -55,24 +63,40 @@
     </aside>
     <div class="workspace">
       <header class="topbar">
-        <span>Municipalidad Provincial de Yau</span>
+        <span class="municipal-brand"><img class="yau-crest" src="{{ asset('img/escudo-yau.svg') }}" alt="">Municipalidad Provincial de Yau</span>
         {% if current_user.is_authenticated %}
         <div class="account-menu">
-          <a href="{{ url_for('profile.index') }}">{{ current_user.nombres }} {{ current_user.apellidos }}</a>
-          <span class="project-tag">{{ current_user.role.value|capitalize }}</span>
-          <form method="post" action="{{ url_for('auth.sign_out') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="btn btn-outline-primary btn-sm" type="submit">Cerrar sesión</button>
-          </form>
+          <span class="project-tag">Sesión activa <strong data-session-url="{{ url_for('auth.session_status') }}"
+            data-login="{{ url_for('auth.sign_in') }}" data-absolute="{{ session_absolute }}" data-idle="{{ session_idle }}"
+            data-warning="{{ config.SESSION_WARNING_SECONDS }}" aria-label="Duración total restante" aria-describedby="session-idle">{{ session_absolute|duracion }}</strong>
+            <small id="session-idle" class="d-block">Por inactividad: {{ session_idle|duracion }}</small></span>
+          <a class="btn btn-outline-primary btn-sm d-flex align-items-center gap-2" href="{{ url_for('notifications.inbox') }}"><span class="nav-icon icon-notifications" aria-hidden="true"></span> Avisos <span
+            data-notification-url="{{ url_for('notifications.count') }}" aria-label="Notificaciones pendientes" hidden></span></a>
+          <details class="account-dropdown">
+            <summary>{{ avatar(current_user) }}
+              <span>{{ current_user.nombres }} {{ current_user.apellidos }}<small class="project-tag d-block">{{ current_user.role.value|capitalize }}</small></span></summary>
+            <div class="account-options">
+              <a href="{{ url_for('profile.index') }}">Mi perfil</a>
+              <a href="{{ url_for('profile.password') }}">Cambiar contraseña</a>
+              <form method="post" action="{{ url_for('auth.sign_out') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-outline-primary btn-sm" type="submit">Cerrar sesión</button>
+              </form>
+            </div>
+          </details>
         </div>
         {% else %}
         <a class="btn btn-primary btn-sm" href="{{ url_for('auth.sign_in') }}">Iniciar sesión</a>
         {% endif %}
       </header>
+      {% if current_user.is_authenticated %}
+      <p id="session-warning" class="alert alert-warning mx-3 mt-2 mb-0" role="status" hidden></p>
+      {% endif %}
       <main id="contenido" class="page">
         {% include "flashes.html" %}
         {% block content %}{% endblock %}
       </main>
+      <footer class="px-3 pb-3 small text-center section-description">Prototipo académico · Plazos de referencia</footer>
     </div>
   </div>
   {% endblock %}

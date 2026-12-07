@@ -5,11 +5,12 @@ from io import BytesIO
 from reportlab.pdfgen import canvas
 from sqlalchemy import select
 
-from app.completion_models import Convocatoria, Documento, Postulacion, Satisfaccion
+from app.completion_models import ApplicationEvent, ApplicationWorkflow, Convocatoria, Documento, Postulacion, Satisfaccion
 from app.extensions import db
 from app.models import utc_now
 from app.tramite_models import Notificacion, Tramite
 from .pdf_files import matches
+from .display import demo_feedback
 from .tramites import notify, record
 
 
@@ -26,7 +27,7 @@ def supplement_demo():
     items = db.session.scalars(select(Tramite).where(Tramite.demo_key.startswith("sigem-demo-"))
                                .order_by(Tramite.id)).all()
     added = 0
-    for item in [entry for entry in items if entry.estado != "Resuelto" and entry.documentos_requeridos][:4]:
+    for item in [entry for entry in items if not entry.finalizado and entry.documentos_requeridos][:4]:
         name = "sigem-demo-requisito.pdf"
         if db.session.scalar(select(Documento.id).where(Documento.tramite_id == item.id, Documento.nombre == name)):
             continue
@@ -48,7 +49,7 @@ def supplement_demo():
     for item in [entry for entry in items if entry.estado == "Resuelto"][:4]:
         if not db.session.scalar(select(Satisfaccion.id).where(Satisfaccion.tramite_id == item.id)):
             db.session.add(Satisfaccion(tramite_id=item.id, ciudadano_id=item.ciudadano_id,
-                                        valoracion=3 + item.id % 3, comentario="Valoración ficticia de demostración."))
+                                        valoracion=3 + item.id % 3, comentario=demo_feedback(item.id)))
             added += 1
     if items and not db.session.scalar(select(Convocatoria.id).where(Convocatoria.demo_key == "sigem-demo-convocatoria")):
         today = utc_now().date()
@@ -64,10 +65,12 @@ def supplement_demo():
             text = "Experiencia ficticia en gestión documental"
             entry = Postulacion(convocatoria_id=call.id, usuario_id=citizen_id, nombre="curriculo-ficticio.pdf",
                                 contenido=demo_pdf(text), coincidencias=matches(text, rules),
-                                verificados=[0], estado="En revisión")
+                                verificados=[0], estado="En revisión", workflow=ApplicationWorkflow(estado="En revisión"))
             db.session.add(entry)
             db.session.flush()
-            db.session.add(Notificacion(usuario_id=citizen_id, titulo="Postulación ficticia en revisión",
+            db.session.add(ApplicationEvent(postulacion_id=entry.id, usuario_id=citizen_id,
+                                            accion="Presentación de postulación", estado="Presentado"))
+            db.session.add(Notificacion(usuario_id=citizen_id, postulacion_id=entry.id, titulo="Postulación en revisión",
                                         mensaje="Consulta la convocatoria de demostración.", tipo="convocatoria",
                                         clave=f"cv:{entry.id}:demo"))
         added += 1

@@ -5,11 +5,13 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .extensions import db
 from .models import User, utc_now
+from .services.dates import lima_today
 
 
 DOC_STATES = ("Pendiente", "Validado", "Observado")
 CALL_STATES = ("Borrador", "Publicada", "Cerrada")
-APPLICATION_STATES = ("Recibida", "En revisión", "Observada", "Revisión concluida")
+APPLICATION_STATES = ("Presentado", "En revisión", "Observado", "Subsanado", "Revisión finalizada")
+LEGACY_STATES = {"Recibida": "Presentado", "Observada": "Observado", "Revisión concluida": "Revisión finalizada"}
 
 
 class Documento(db.Model):
@@ -45,7 +47,7 @@ class Convocatoria(db.Model):
 
     @property
     def abierta(self):
-        return self.estado == "Publicada" and self.inicio <= utc_now().date() <= self.cierre
+        return self.estado == "Publicada" and self.inicio <= lima_today() <= self.cierre
 
 
 class Postulacion(db.Model):
@@ -63,6 +65,35 @@ class Postulacion(db.Model):
     coincidencias: Mapped[list] = mapped_column(JSON)
     verificados: Mapped[list] = mapped_column(JSON, default=list)
     estado: Mapped[str] = mapped_column(String(25), default="Recibida")
+    observacion: Mapped[str] = mapped_column(String(1000), default="")
+    fecha: Mapped[datetime] = mapped_column(default=utc_now)
+    workflow: Mapped["ApplicationWorkflow | None"] = relationship()
+
+    @property
+    def status(self):
+        return self.workflow.estado if self.workflow else LEGACY_STATES.get(self.estado, self.estado)
+
+    @property
+    def code(self):
+        return f"POS-{self.id:06d}"
+
+
+class ApplicationWorkflow(db.Model):
+    __tablename__ = "postulacion_flujo"
+    __table_args__ = (CheckConstraint("estado IN ('Presentado','En revisión','Observado','Subsanado','Revisión finalizada')"),)
+    postulacion_id: Mapped[int] = mapped_column(ForeignKey("postulaciones.id"), primary_key=True)
+    estado: Mapped[str] = mapped_column(String(25), default="Presentado")
+    asignado_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+
+
+class ApplicationEvent(db.Model):
+    __tablename__ = "postulacion_historial"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    postulacion_id: Mapped[int] = mapped_column(ForeignKey("postulaciones.id"), index=True)
+    usuario_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    usuario: Mapped[User | None] = relationship()
+    accion: Mapped[str] = mapped_column(String(80))
+    estado: Mapped[str] = mapped_column(String(25))
     observacion: Mapped[str] = mapped_column(String(1000), default="")
     fecha: Mapped[datetime] = mapped_column(default=utc_now)
 

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "fields.html" import fields %}
+{% block title %}{{ entry.code }} | SIGEM{% endblock %}
+{% block content %}
+<a class="btn btn-sm btn-outline-secondary action-back" href="{{ url_for('recruitment.applications') }}">Volver a postulaciones</a>
+<h1 class="mt-2">{{ entry.code }}</h1>
+<section class="surface">
+<h2 class="h5">{{ call.titulo }}</h2>
+<dl class="detail-grid">
+<div><dt>Presentación</dt><dd>{{ entry.fecha|lima }}</dd></div>
+<div><dt>Estado</dt><dd>{{ entry.status }}</dd></div>
+<div><dt>Currículo</dt><dd>{{ entry.nombre }}<br>
+<a class="btn btn-sm btn-outline-primary action-open" href="{{ url_for('recruitment.file', application_id=entry.id, inline=true) }}" target="_blank" rel="noopener">Consultar PDF</a>
+<a class="btn btn-sm btn-outline-primary action-download" href="{{ url_for('recruitment.file', application_id=entry.id) }}">Descargar</a></dd></div>
+</dl>
+{% if entry.observacion %}<p class="preserve-lines"><strong>Observación del personal</strong><br>{{ entry.observacion }}</p>{% endif %}
+{% if current_user.role != Role.CIUDADANO %}
+<a class="btn btn-primary" href="{{ url_for('recruitment.review', application_id=entry.id) }}">Revisar postulación</a>
+{% endif %}
+{% if current_user.role == Role.ADMINISTRADOR %}
+<a class="btn btn-outline-primary" href="{{ url_for('recruitment.assign', application_id=entry.id) }}">Asignar revisión</a>
+{% endif %}
+</section>
+{% if can_update %}
+<section class="section"><h2>Subsanar observación</h2>
+<form method="post" enctype="multipart/form-data" class="surface form-card">
+{{ fields(form) }}<button class="btn btn-primary" type="submit">Confirmar nuevo currículo</button>
+</form></section>
+{% endif %}
+<section class="section"><h2>Historial de revisión</h2>
+<ol class="timeline list-unstyled">
+{% for event in events %}
+<li class="surface"><strong>{{ event.accion }}</strong> · {{ event.estado }}
+<time class="d-block small">{{ event.fecha|lima }}</time>
+<p class="small mb-0">{{ event.usuario.nombres ~ ' ' ~ event.usuario.apellidos if event.usuario else 'Sistema' }}</p>
+{% if event.observacion %}<p class="preserve-lines mb-0">{{ event.observacion }}</p>{% endif %}</li>
+{% else %}<li class="surface">No hay eventos registrados.</li>{% endfor %}</ol>
+</section>
+{% endblock %}
+

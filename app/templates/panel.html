@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% from "expedientes_table.html" import expedientes %}
 {% block title %}{{ title }} | SIGEM{% endblock %}
-{% block scripts %}{% if charts %}<script defer src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>{% endif %}{% endblock %}
+{% block scripts %}{% if charts %}<script defer src="{{ asset('vendor/chart.umd.js') }}"></script>{% endif %}{% endblock %}
 {% block content %}
 <h1>{{ title }}</h1>
 <p class="section-description">Bienvenido, {{ current_user.nombres }}.</p>
 {% if current_user.area %}
-  <div class="surface"><h2 class="h5">Área asignada</h2><p class="mb-0">{{ current_user.area.nombre }}</p></div>
+  <div class="surface"><h2 class="h5">Área asignada</h2><p class="mb-0">{{ current_user.area.nombre|etiqueta }}</p></div>
 {% elif current_user.role == Role.ADMINISTRADOR %}
   <div class="d-flex flex-wrap gap-2">
     <a class="btn btn-primary" href="{{ url_for('admin.users') }}">Administrar usuarios</a>
@@ -18,8 +18,10 @@
 <section class="section">
   <h2>Resumen de expedientes</h2>
   <div class="metric-grid">
-  {% for label in ('Total', 'Pendientes', 'En proceso', 'Resueltos', 'Abiertos con prioridad alta', 'Plazo simulado superado') %}
+  {% for label in ('Total', 'Pendientes', 'En proceso', 'Resueltos', 'Abiertos con prioridad alta', 'Plazo de atención superado', 'Rechazados') %}
+    {% if loop.index0 != 4 or current_user.role != Role.CIUDADANO %}
     <article class="metric-card"><h3>{{ label }}</h3><p>{{ summary[loop.index0] }}</p></article>
+    {% endif %}
   {% endfor %}
   </div>
 </section>
@@ -38,7 +40,7 @@
 {% endif %}
 <section class="section">
   <div class="list-heading"><h2>Expedientes recientes</h2><a href="{{ url_for('tramites.listing') }}">Ver todos</a></div>
-  {{ expedientes(recent) }}
+  {{ expedientes(recent, current_user.role == Role.CIUDADANO) }}
 </section>
 {% endblock %}
 

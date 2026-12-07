@@ -1,33 +1,39 @@
 {% extends "base.html" %}
 {% from "expedientes_table.html" import badge %}
+{% from "avatar.html" import avatar %}
 {% block title %}{{ item.codigo_expediente }} | SIGEM{% endblock %}
 {% block content %}
-<a href="{{ url_for('tramites.listing') }}">Volver a trámites</a>
+<a class="btn btn-sm btn-outline-secondary action-back" href="{{ url_for('tramites.listing') }}">Volver a trámites</a>
 <h1 class="mt-2">{{ item.codigo_expediente }}</h1>
 <div class="d-flex gap-2 flex-wrap mb-3">
   <a class="btn btn-outline-primary" href="{{ url_for('documents.listing', item_id=item.id) }}">Documentos</a>
-  <a class="btn btn-outline-primary" href="{{ url_for('reports.expediente', item_id=item.id) }}">Ficha PDF</a>
-  {% if current_user.role == Role.CIUDADANO and item.estado == 'Resuelto' %}<a class="btn btn-outline-primary" href="{{ url_for('oversight.feedback', item_id=item.id) }}">Valorar atención</a>{% endif %}
+  <a class="btn btn-outline-primary action-download" href="{{ url_for('reports.expediente', item_id=item.id) }}">Ficha PDF</a>
+  {% if current_user.role == Role.CIUDADANO and item.finalizado %}
+    {% if rating %}<span class="status-pill status-active">Atención: {{ rating.valoracion }} de 5 estrellas · {{ rating.fecha|lima }}</span>
+    {% else %}<a class="btn btn-outline-primary" href="{{ url_for('oversight.feedback', item_id=item.id) }}">Calificar atención</a>{% endif %}
+  {% endif %}
 </div>
-{% if item.demo_key %}<p class="alert alert-info">Expediente ficticio de demostración.</p>{% endif %}
-{% if item.vencido %}<p class="alert alert-warning">El expediente superó su plazo simulado.</p>{% endif %}
+{% if item.vencido %}<p class="alert alert-warning">Plazo de atención superado.</p>{% endif %}
 <section class="surface">
-  <h2 class="h4">{{ item.asunto }}</h2>
+  <h2 class="h4">{{ item.asunto_publico }}</h2>
   <p class="preserve-lines">{{ item.descripcion }}</p>
   <dl class="detail-grid">
-    <div><dt>Tipo</dt><dd>{{ item.tipo.nombre }}</dd></div>
-    <div><dt>Área responsable</dt><dd>{{ item.area.nombre }}</dd></div>
+    <div><dt>Tipo</dt><dd>{{ item.tipo.nombre|etiqueta }}</dd></div>
+    <div><dt>Área responsable</dt><dd>{{ item.area.nombre|etiqueta }}</dd></div>
     <div><dt>Estado</dt><dd>{{ item.estado }}</dd></div>
-    <div><dt>Plazo simulado</dt><dd>{{ item.plazo_maximo }} días</dd></div>
+    <div><dt>Plazo de referencia</dt><dd>{{ item.plazo_maximo }} días</dd></div>
     <div><dt>Documentos verificados</dt><dd>{{ item.documentos_entregados }} de {{ item.documentos_requeridos }}</dd></div>
-    <div><dt>Registro (UTC)</dt><dd>{{ item.fecha_registro.strftime('%d/%m/%Y %H:%M') }}</dd></div>
-    {% if item.fecha_resolucion %}<div><dt>Resolución (UTC)</dt><dd>{{ item.fecha_resolucion.strftime('%d/%m/%Y %H:%M') }}</dd></div>{% endif %}
+    <div><dt>Registro</dt><dd>{{ item.fecha_registro|lima }}</dd></div>
+    {% if item.fecha_resolucion %}<div><dt>Resolución</dt><dd>{{ item.fecha_resolucion|lima }}</dd></div>{% endif %}
   </dl>
   {% if can_review %}
   <div class="d-flex gap-2 flex-wrap">
     <a class="btn btn-primary" href="{{ url_for('tramites.status', item_id=item.id) }}">Actualizar estado</a>
     <a class="btn btn-outline-primary" href="{{ url_for('tramites.review', item_id=item.id) }}">Evaluar expediente</a>
     <a class="btn btn-outline-primary" href="{{ url_for('tramites.priority', item_id=item.id) }}">Validar prioridad</a>
+    {% if current_user.role == Role.TRABAJADOR or has_proposal %}
+    <a class="btn btn-outline-danger" href="{{ url_for('tramites.rejection', item_id=item.id) }}">{{ 'Proponer rechazo' if current_user.role == Role.TRABAJADOR else 'Confirmar rechazo' }}</a>
+    {% endif %}
     <form method="post" action="{{ url_for('tramites.refresh', item_id=item.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button class="btn btn-outline-secondary" type="submit">Reevaluar con el modelo</button>
@@ -35,17 +41,38 @@
   </div>
   {% endif %}
 </section>
+{% if applicant %}
+<section class="surface section" aria-labelledby="applicant-heading">
+  <h2 id="applicant-heading" class="h5 d-flex align-items-center gap-2">
+    <span class="nav-icon icon-profile" aria-hidden="true"></span>Información del solicitante
+  </h2>
+  <div class="applicant-layout">
+    {{ avatar(applicant, 'applicant-avatar', url_for('tramites.applicant_photo', item_id=item.id)) }}
+    <dl class="applicant-fields mb-0">
+      <div><dt>Nombres</dt><dd>{{ applicant.nombres }}</dd></div>
+      <div><dt>Apellidos</dt><dd>{{ applicant.apellidos }}</dd></div>
+      <div><dt><span class="nav-icon icon-list" aria-hidden="true"></span>DNI</dt><dd>{{ applicant.dni or 'No registrado' }}</dd></div>
+      <div><dt>Celular</dt><dd>{{ applicant.celular or 'No registrado' }}</dd></div>
+      <div><dt>Correo electrónico</dt><dd>{{ applicant.email }}</dd></div>
+      <div><dt>Estado de la cuenta</dt><dd>
+        <span class="status-pill {{ 'status-active' if applicant.activo else 'pending' }}">{{ 'Activa' if applicant.activo else 'Inactiva' }}</span>
+      </dd></div>
+    </dl>
+  </div>
+</section>
+{% endif %}
+{% if current_user.role != Role.CIUDADANO %}
 <section class="section">
-  <h2>Prioridades y estimaciones</h2>
+  <h2>Evaluación de prioridad</h2>
   <div class="surface">
-    <p>Prioridad validada por personal: {% if item.prioridad_validada %}{{ badge(item.prioridad_validada) }}{% else %}Sin validar{% endif %}</p>
+    <p>Prioridad validada por personal: {% if item.prioridad_validada %}{{ badge(item.prioridad_validada) }}{% else %}Pendiente de validación{% endif %}</p>
     {% if item.prediccion_pendiente %}<p class="alert alert-warning">Predicción pendiente o no disponible para las variables actuales.</p>{% endif %}
     {% if predictions %}
     <p class="section-description">Probabilidades estimadas por el modelo. La decisión operativa corresponde al personal.</p>
     {% for prediction in predictions %}
     <details {% if loop.first %}open{% endif %} class="prediction-entry">
-      <summary>{{ 'Última recomendación' if loop.first else 'Recomendación anterior' }}: {{ badge(prediction.prioridad_recomendada) }} · {{ prediction.fecha_prediccion.strftime('%d/%m/%Y %H:%M') }} UTC</summary>
-      <p class="small mt-2">Random Forest · versión {{ prediction.version_modelo }}{% if current_user.role != Role.CIUDADANO %} · {{ prediction.motivo }}{% endif %}</p>
+      <summary>{{ 'Prioridad recomendada' if loop.first else 'Recomendación anterior' }}: {{ badge(prediction.prioridad_recomendada) }} · {{ prediction.fecha_prediccion|lima }}</summary>
+      <p class="small mt-2">Random Forest{% if current_user.role != Role.CIUDADANO %} · {{ prediction.motivo }}{% endif %}</p>
       {% for label, value in prediction.probabilidades.items() %}
       <div class="probability-row"><span>{{ label }}</span><progress max="1" value="{{ value }}" aria-label="Probabilidad estimada {{ label }}"></progress><span>{{ '%.1f'|format(value * 100) }} %</span></div>
       {% endfor %}
@@ -54,15 +81,18 @@
     {% endif %}
   </div>
 </section>
+{% else %}
+<p class="section-description mt-3">SIGEM utiliza un modelo de apoyo a la priorización. El personal revisa y toma las decisiones administrativas.</p>
+{% endif %}
 <section class="section">
   <h2>Historial de seguimiento</h2>
   <ol class="timeline list-unstyled">
     {% for event in history %}
     <li class="surface">
-      <strong>{{ event.accion|replace('_', ' ')|capitalize }}</strong>
+      <strong>{{ 'Registro de solicitud' if event.accion == 'registrar_tramite' else event.accion|replace('_', ' ')|capitalize }}</strong>
       {% if event.estado_anterior %}<span>{{ event.estado_anterior }} → {{ event.estado_nuevo }}</span>{% endif %}
       {% if not event.visible_ciudadano %}<span class="pending">Nota interna</span>{% endif %}
-      <time class="d-block small">{{ event.fecha.strftime('%d/%m/%Y %H:%M') }} UTC</time>
+      <time class="d-block small">{{ event.fecha|lima }}</time>
       {% if event.observacion %}<p class="preserve-lines mb-0">{{ event.observacion }}</p>{% endif %}
     </li>
     {% endfor %}

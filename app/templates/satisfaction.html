@@ -3,6 +3,14 @@
 {% block title %}Satisfacción | SIGEM{% endblock %}
 {% block content %}
 <h1>Satisfacción ciudadana</h1>
+<form method="get" class="filter-grid surface">
+<label>Valoración<select class="form-select" name="valoracion"><option value="">Todas</option>
+{% for value in range(1, 6) %}<option value="{{ value }}"{% if filters.valoracion == value|string %} selected{% endif %}>{{ value }} de 5</option>{% endfor %}</select></label>
+<label>Origen<select class="form-select" name="origen"><option value="">Todos</option>
+<option value="registro"{% if filters.origen == 'registro' %} selected{% endif %}>Registros de atención</option>
+<option value="prueba"{% if filters.origen == 'prueba' %} selected{% endif %}>Datos de prueba</option></select></label>
+<div><button class="btn btn-primary">Aplicar filtros</button></div></form>
+<p class="small section-description">Los datos de prueba se identifican en el listado y se pueden excluir con el filtro de origen.</p>
 <div class="metric-grid mb-3">
 <article class="metric-card"><h3>Valoraciones</h3><p>{{ count }}</p></article>
 <article class="metric-card"><h3>Promedio sobre 5</h3><p>{{ ('%.2f'|format(average))|replace('.', ',') if average is not none else '—' }}</p></article>
@@ -10,11 +18,11 @@
 </div>
 {% if page.items %}
 <div class="surface table-responsive"><table class="table">
-<thead><tr><th>Expediente</th><th>Valoración</th><th>Comentario</th><th>Fecha (UTC)</th></tr></thead>
+<thead><tr><th>Expediente</th><th>Valoración</th><th>Comentario</th><th>Fecha</th></tr></thead>
 <tbody>{% for row in page.items %}
-<tr><th scope="row"><a href="{{ url_for('tramites.detail', item_id=row.tramite_id) }}">{{ codes[row.tramite_id] }}</a></th><td>{{ row.valoracion }}</td><td class="preserve-lines">{{ row.comentario or '—' }}</td><td>{{ row.fecha.strftime('%d/%m/%Y') }}</td></tr>
+<tr><th scope="row"><a href="{{ url_for('tramites.detail', item_id=row.tramite_id) }}">{{ items[row.tramite_id].codigo_expediente }}</a>{% if items[row.tramite_id].demo_key %}<small class='d-block fw-normal'>Datos de prueba</small>{% endif %}</th><td>{{ row.valoracion }}</td><td class="preserve-lines">{{ examples.get(row.id, row.comentario) or '—' }}</td><td>{{ row.fecha|lima }}</td></tr>
 {% endfor %}</tbody></table></div>
 {% else %}<p class="surface">Todavía no hay valoraciones.</p>{% endif %}
-{{ pages(page, 'oversight.satisfaction') }}
+{{ pages(page, 'oversight.satisfaction', filters) }}
 {% endblock %}
 

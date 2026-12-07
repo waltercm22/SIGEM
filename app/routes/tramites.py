@@ -1,19 +1,19 @@
-from datetime import date, datetime, time, timedelta
-
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from flask_wtf import FlaskForm
 from sqlalchemy import select
-from wtforms import IntegerField, SelectField, StringField, TextAreaField
+from wtforms import BooleanField, IntegerField, SelectField, StringField, TextAreaField
 from wtforms.fields import SelectChoice
-from wtforms.validators import InputRequired, Length, NumberRange
+from wtforms.validators import InputRequired, NumberRange
 
 from app.extensions import db
-from app.completion_models import Documento
-from app.forms import required, trimmed
+from app.completion_models import Documento, Satisfaccion
+from app.forms import Length, required, trimmed
 from app.models import Area, Role
-from app.services.accounts import lock_account, roles_required
+from app.services.accounts import audit, lock_account, roles_required
 from app.services.prediction import load_pipeline
+from app.services.filters import date_conditions, parameter
+from app.services.display import label
 from app.services.tramites import (
     alert_high, change_state, evaluate, priority_expression, record, register, scope,
 )
@@ -33,8 +33,8 @@ def choices(values):
 
 class RequestForm(FlaskForm):
     tipo_tramite_id = SelectField("Tipo de trámite", coerce=int)
-    asunto = StringField("Asunto", filters=[trimmed], validators=[required, Length(max=160)])
-    descripcion = TextAreaField("Descripción", filters=[trimmed], validators=[required, Length(max=3000)])
+    asunto = StringField("Asunto", filters=[trimmed], validators=[required, Length(max=150)])
+    descripcion = TextAreaField("Descripción", filters=[trimmed], validators=[required, Length(max=2000)])
 
 
 class StatusForm(FlaskForm):
@@ -43,8 +43,19 @@ class StatusForm(FlaskForm):
                                 validators=[Length(max=1000)])
 
 
+class CountField(IntegerField):
+    def process_formdata(self, values):
+        if values and not (values[0].isascii() and values[0].isdigit() and len(values[0]) <= 4):
+            self.data = None
+            raise ValueError("Ingresa un número entero no negativo de hasta cuatro dígitos.")
+        super().process_formdata(values)
+
+
 class ReviewForm(FlaskForm):
-    documentos_entregados = IntegerField("Documentos verificados", validators=[InputRequired(), NumberRange(min=0)])
+    documentos_entregados = CountField("Documentos verificados", validators=[
+        InputRequired("Ingresa la cantidad de documentos."),
+        NumberRange(min=0, max=9999, message="Ingresa un número entero entre 0 y 9999."),
+    ], render_kw={"inputmode": "numeric", "step": 1})
     nivel_complejidad = SelectField("Complejidad", choices=choices(COMPLEXITIES))
     impacto_servicio = SelectField("Impacto", choices=choices(IMPACTS))
     observacion = TextAreaField("Nota interna", filters=[trimmed], validators=[Length(max=1000)])
@@ -53,7 +64,14 @@ class ReviewForm(FlaskForm):
 class PriorityForm(FlaskForm):
     prioridad_validada = SelectField("Prioridad validada", choices=choices(PRIORITIES))
     observacion = TextAreaField("Motivo interno del cambio o validación", filters=[trimmed],
-                                validators=[Length(max=1000)])
+                                validators=[Length(max=500)])
+
+
+class RejectionForm(FlaskForm):
+    motivo = StringField("Motivo de la decisión", filters=[trimmed], validators=[required, Length(max=150)])
+    justificacion = TextAreaField("Justificación administrativa", filters=[trimmed],
+                                  validators=[required, Length(max=800)])
+    confirmar = BooleanField("Confirmo esta operación", validators=[required])
 
 
 def find_item(item_id):
@@ -65,26 +83,29 @@ def find_item(item_id):
 
 def filtered_expedientes():
     query = select(Tramite).where(*scope(current_user))
-    filters = {key: request.args.get(key, "").strip()[:80]
+    citizen = current_user.role == Role.CIUDADANO
+    filters = {key: parameter(key, 80)
                for key in ("codigo", "tipo", "area", "estado", "prioridad", "desde", "hasta")}
+    if citizen:
+        if filters["prioridad"]:
+            abort(403)
+        del filters["prioridad"]
     if filters["codigo"]:
         query = query.where(Tramite.codigo_expediente.icontains(filters["codigo"], autoescape=True))
     for key, column in (("tipo", Tramite.tipo_tramite_id), ("area", Tramite.area_id)):
-        if filters[key].isascii() and filters[key].isdigit() and len(filters[key]) <= 18:
-            query = query.where(column == int(filters[key]))
+        value = filters[key]
+        if value:
+            if not (value.isascii() and value.isdigit() and len(value) <= 18 and int(value) > 0):
+                abort(400, "Selecciona un área o tipo de trámite válido.")
+            query = query.where(column == int(value))
     if filters["estado"] in STATES:
         query = query.where(Tramite.estado == filters["estado"])
-    if filters["prioridad"] in PRIORITIES:
+    if filters.get("prioridad") in PRIORITIES:
         query = query.where(priority_expression() == filters["prioridad"])
-    try:
-        if filters["desde"]:
-            query = query.where(Tramite.fecha_registro >= datetime.combine(date.fromisoformat(filters["desde"]), time.min))
-        if filters["hasta"]:
-            end = date.fromisoformat(filters["hasta"])
-            if end < date.max:
-                query = query.where(Tramite.fecha_registro < datetime.combine(end + timedelta(days=1), time.min))
-    except ValueError:
-        flash("Revisa el formato de las fechas del filtro.", "warning")
+    if (filters["estado"] and filters["estado"] not in STATES) or (
+            filters.get("prioridad") and filters["prioridad"] not in PRIORITIES):
+        abort(400, "Selecciona un estado y una prioridad válidos.")
+    query = query.where(*date_conditions(filters, Tramite.fecha_registro))
     return query.order_by(Tramite.fecha_registro.desc(), Tramite.id.desc()), filters
 
 
@@ -93,7 +114,13 @@ def filtered_expedientes():
 def listing():
     query, filters = filtered_expedientes()
     page = db.paginate(query, per_page=20)
+    ratings = {}
+    if current_user.role == Role.CIUDADANO:
+        ratings = dict(db.session.execute(select(Satisfaccion.tramite_id, Satisfaccion.valoracion).where(
+            Satisfaccion.ciudadano_id == current_user.id, Satisfaccion.tramite_id.in_([item.id for item in page.items])
+        )).all())
     return render_template("tramites.html", page=page, filters=filters, states=STATES, priorities=PRIORITIES,
+                           ratings=ratings,
                            types=db.session.scalars(select(TipoTramite).order_by(TipoTramite.nombre)).all(),
                            areas=db.session.scalars(select(Area).order_by(Area.nombre)).all())
 
@@ -112,7 +139,7 @@ def new():
     types = db.session.scalars(select(TipoTramite).join(TipoTramite.area).where(
         TipoTramite.activo.is_(True), Area.activo.is_(True)
     ).order_by(TipoTramite.nombre)).all()
-    form.tipo_tramite_id.choices = [SelectChoice(kind.id, kind.nombre) for kind in types]
+    form.tipo_tramite_id.choices = [SelectChoice(kind.id, label(kind.nombre)) for kind in types]
     if form.validate_on_submit():
         kind = next(kind for kind in types if kind.id == form.tipo_tramite_id.data)
         item = register(current_user, kind, form.asunto.data, form.descripcion.data)
@@ -137,10 +164,55 @@ def detail(item_id):
     item = find_item(item_id)
     citizen = current_user.role == Role.CIUDADANO
     history = visible_history(item)
-    query = select(Prediccion).where(Prediccion.tramite_id == item.id).order_by(Prediccion.id.desc())
-    predictions = db.session.scalars(query.limit(1) if citizen else query).all()
+    predictions = [] if citizen else db.session.scalars(select(Prediccion).where(
+        Prediccion.tramite_id == item.id
+    ).order_by(Prediccion.id.desc())).all()
+    rating = db.session.scalar(select(Satisfaccion).where(
+        Satisfaccion.tramite_id == item.id, Satisfaccion.ciudadano_id == current_user.id
+    )) if citizen else None
     return render_template("tramite_detail.html", item=item, history=history, predictions=predictions,
-                           can_review=not citizen and item.estado != "Resuelto")
+                           applicant=item.ciudadano if current_user.role in (Role.ADMINISTRADOR, Role.TRABAJADOR) else None,
+                           has_proposal=any(event.accion == "proponer_rechazo" for event in history),
+                           rating=rating,
+                           can_review=not citizen and not item.finalizado)
+
+
+@bp.get("/<int:item_id>/solicitante/foto")
+@staff
+def applicant_photo(item_id):
+    applicant = find_item(item_id).ciudadano
+    if not applicant.tiene_foto:
+        abort(404)
+    return Response(applicant.foto, mimetype="image/jpeg", headers={"X-Content-Type-Options": "nosniff"})
+
+
+@bp.route("/<int:item_id>/rechazo", methods=["GET", "POST"])
+@staff
+def rejection(item_id):
+    if request.method == "POST":
+        lock_account(current_user)
+    item = find_item(item_id)
+    if item.finalizado:
+        abort(409)
+    proposal = db.session.scalar(select(HistorialTramite).where(
+        HistorialTramite.tramite_id == item.id, HistorialTramite.accion == "proponer_rechazo"
+    ).order_by(HistorialTramite.id.desc()).limit(1))
+    administrator = current_user.role == Role.ADMINISTRADOR
+    if administrator and proposal is None:
+        abort(409)
+    form = RejectionForm()
+    if form.validate_on_submit():
+        reason = f"Motivo: {form.motivo.data}\nJustificación: {form.justificacion.data}"
+        if administrator:
+            change_state(item, "Rechazado", reason, current_user)
+            audit("confirmar_rechazo", "tramites", f"Expediente #{item.id}; propuesta #{proposal.id}.", current_user)
+            flash("Rechazo confirmado y notificado.", "success")
+        else:
+            record(item, current_user, "proponer_rechazo", reason)
+            flash("Propuesta registrada para revisión de la administración.", "success")
+        db.session.commit()
+        return redirect(url_for("tramites.detail", item_id=item.id))
+    return render_template("rejection.html", form=form, item=item, proposal=proposal, administrator=administrator)
 
 
 @bp.route("/<int:item_id>/estado", methods=["GET", "POST"])
@@ -169,7 +241,7 @@ def review(item_id):
     if request.method == "POST":
         lock_account(current_user)
     item = find_item(item_id)
-    if item.estado == "Resuelto":
+    if item.finalizado:
         abort(409)
     form = ReviewForm(obj=item)
     has_documents = db.session.scalar(select(Documento.id).where(Documento.tramite_id == item.id).limit(1)) is not None
@@ -198,7 +270,7 @@ def priority(item_id):
     if request.method == "POST":
         lock_account(current_user)
     item = find_item(item_id)
-    if item.estado == "Resuelto":
+    if item.finalizado:
         abort(409)
     form = PriorityForm()
     if request.method == "GET":
@@ -208,7 +280,7 @@ def priority(item_id):
         if (item.prediccion_pendiente or selected != item.prioridad_recomendada) and not form.observacion.data:
             form.observacion.errors.append("Indica el motivo de la prioridad operativa.")
         else:
-            previous = item.prioridad_validada or "Sin validar"
+            previous = item.prioridad_validada or "Pendiente de validación"
             item.prioridad_validada = selected
             record(item, current_user, "validar_prioridad",
                    f"{previous} → {selected}. {form.observacion.data or ''}")
@@ -223,7 +295,7 @@ def priority(item_id):
 def refresh(item_id):
     lock_account(current_user)
     item = find_item(item_id)
-    if item.estado == "Resuelto":
+    if item.finalizado:
         abort(409)
     refreshed = evaluate(item, "Reevaluación solicitada", current_user)
     pending = item.prediccion_pendiente

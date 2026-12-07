@@ -9,14 +9,14 @@
   {% endif %}
 </div>
 <form method="get" class="surface filter-grid">
-  <label>Código de expediente<input class="form-control" name="codigo" value="{{ filters.codigo }}"></label>
+  <label>Código de expediente<input class="form-control" name="codigo" maxlength="80" value="{{ filters.codigo }}"></label>
   {% for name, label, values in [('tipo','Tipo de trámite',types), ('area','Área',areas)] %}
   <label>{{ label }}<select class="form-select" name="{{ name }}">
     <option value="">Todos</option>
-    {% for option in values %}<option value="{{ option.id }}"{% if option.id|string == filters[name] %} selected{% endif %}>{{ option.nombre }}</option>{% endfor %}
+    {% for option in values %}<option value="{{ option.id }}"{% if option.id|string == filters[name] %} selected{% endif %}>{{ option.nombre|etiqueta }}</option>{% endfor %}
   </select></label>
   {% endfor %}
-  {% for name, label, values in [('estado','Estado',states), ('prioridad','Prioridad operativa',priorities)] %}
+  {% for name, label, values in [('estado','Estado',states), ('prioridad','Prioridad operativa',priorities)] if name in filters %}
   <label>{{ label }}<select class="form-select" name="{{ name }}">
     <option value="">Todos</option>
     {% for value in values %}<option{% if value == filters[name] %} selected{% endif %}>{{ value }}</option>{% endfor %}
@@ -26,7 +26,7 @@
   <label>Hasta<input class="form-control" type="date" name="hasta" value="{{ filters.hasta }}"></label>
   <div><button type="submit" class="btn btn-primary">Filtrar</button> <a class="btn btn-outline-secondary" href="{{ url_for('tramites.listing') }}">Limpiar</a></div>
 </form>
-{{ expedientes(page.items) }}
+{{ expedientes(page.items, current_user.role == Role.CIUDADANO, ratings) }}
 <a class="btn btn-outline-primary mt-3" href="{{ url_for('reports.expedientes', **filters) }}">Exportar resultados a PDF</a>
 {% if page.pages > 1 %}
 <nav class="d-flex gap-3 mt-3" aria-label="Paginación de expedientes">

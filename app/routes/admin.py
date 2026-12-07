@@ -4,9 +4,12 @@ from sqlalchemy import func, or_, select
 from wtforms.fields import SelectChoice
 
 from app.extensions import db
-from app.forms import AdminAccountForm, AdminCreateForm, AreaCreateForm, AreaEditForm, PasswordForm
+from app.forms import AdminAccountForm, AdminCreateForm, AreaCreateForm, AreaEditForm, DniForm, PasswordForm
 from app.models import Area, Role, User, session_token
 from app.services.accounts import active_admin_count, add_errors, audit, identity_conflicts, lock_account, roles_required
+from app.services.access import revoke
+from app.services.filters import parameter
+from app.services.display import label
 
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -21,7 +24,7 @@ def get_user(user_id):
 @admin_only
 def users():
     query = select(User)
-    q = request.args.get("q", "").strip()[:254]
+    q = parameter("q", 254)
     role = request.args.get("role", "")
     status = request.args.get("estado", "")
     if q:
@@ -48,9 +51,17 @@ def edit_user(user_id=None):
         lock_account(current_user)
     user = get_user(user_id) if user_id is not None else None
     form = AdminAccountForm(obj=user) if user is not None else AdminCreateForm()
+    if user:
+        form.original_username = user.username
+        form.username.render_kw = {}
+        if user.dni:
+            if request.method == "POST" and "dni" in request.form and request.form["dni"] != user.dni:
+                abort(400)
+            del form.dni
     areas = db.session.scalars(select(Area).order_by(Area.nombre)).all()
     form.area_id.choices = [SelectChoice(0, "Sin área")] + [
-        SelectChoice(area.id, area.nombre if area.activo else f"{area.nombre} (inactiva)") for area in areas
+        SelectChoice(area.id, label(area.nombre) if area.activo else f"{label(area.nombre)} (inactiva)",
+                     render_kw={"disabled": True} if not area.activo else {}) for area in areas
     ]
     if request.method == "GET" and user:
         form.role.data = user.role.value
@@ -59,9 +70,10 @@ def edit_user(user_id=None):
         role = Role(form.role.data)
         area_id = form.area_id.data or None
         area = next((item for item in areas if item.id == area_id), None)
-        errors = identity_conflicts(form.email.data, form.username.data, user_id)
+        dni = user.dni if user and user.dni else form.dni.data
+        errors = identity_conflicts(form.email.data, form.username.data, user_id, dni=dni)
         if role == Role.TRABAJADOR:
-            if area is None or (not area.activo and (user is None or user.activo)):
+            if area is None or not area.activo:
                 errors["area_id"] = "Selecciona un área válida para el trabajador."
         elif area_id is not None:
             errors["area_id"] = "Solo los trabajadores pueden tener un área asignada."
@@ -76,10 +88,12 @@ def edit_user(user_id=None):
                 user = User()
                 user.set_password(form.password.data)
                 db.session.add(user)
-            elif role != user.role or area_id != user.area_id:
+            elif role != user.role or area_id != user.area_id or form.email.data != user.email:
                 user.session_id = session_token()
+                revoke(user.id, all_sessions=True)
             for key in ("email", "username", "nombres", "apellidos"):
                 setattr(user, key, getattr(form, key).data)
+            user.dni, user.celular = dni, form.celular.data or None
             user.role, user.area_id = role, area_id
             db.session.flush()
             audit("crear_usuario" if creating else "modificar_usuario", "usuarios",
@@ -91,6 +105,27 @@ def edit_user(user_id=None):
     if request.method == "POST":
         db.session.rollback()
     return render_admin_form(form, "Editar usuario" if user else "Nuevo usuario", "admin.users")
+
+
+@bp.route("/usuarios/<int:user_id>/dni", methods=["GET", "POST"])
+@admin_only
+def register_dni(user_id):
+    if request.method == "POST":
+        lock_account(current_user)
+    user = get_user(user_id)
+    if user.dni:
+        abort(409)
+    form = DniForm()
+    if form.validate_on_submit():
+        errors = identity_conflicts(user.email, exclude_id=user.id, dni=form.dni.data)
+        if not errors:
+            user.dni = form.dni.data
+            audit("registrar_dni", "usuarios", f"Cuenta #{user.id}.", current_user)
+            db.session.commit()
+            flash("DNI registrado.", "success")
+            return redirect(url_for("admin.users"))
+        add_errors(form, errors)
+    return render_admin_form(form, f"Registrar DNI · {user.username}", "admin.users")
 
 
 @bp.post("/usuarios/<int:user_id>/estado")
@@ -115,6 +150,7 @@ def user_status(user_id):
     elif active != user.activo:
         user.activo = active
         user.session_id = session_token()
+        revoke(user.id, all_sessions=True)
         audit("cambiar_estado_usuario", "usuarios",
               f"Cuenta #{user.id}. Estado: {'activo' if active else 'inactivo'}.", current_user)
         db.session.commit()
@@ -133,6 +169,7 @@ def reset_password(user_id):
         lock_account(current_user)
         db.session.refresh(user)
         user.set_password(form.password.data)
+        revoke(user.id, all_sessions=True)
         audit("cambiar_contrasena", "usuarios", f"Restablecimiento de cuenta #{user.id}.", current_user)
         db.session.commit()
         flash("Contraseña restablecida.", "success")
@@ -143,7 +180,7 @@ def reset_password(user_id):
 @bp.get("/areas")
 @admin_only
 def areas():
-    q = request.args.get("q", "").strip()[:120]
+    q = parameter("q", 120)
     workers = select(func.count(User.id)).where(User.area_id == Area.id).correlate(Area).scalar_subquery()
     query = select(Area, workers).order_by(Area.nombre)
     if q:

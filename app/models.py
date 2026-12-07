@@ -3,8 +3,8 @@ from enum import Enum
 from uuid import uuid4
 
 from flask_login import UserMixin
-from sqlalchemy import CheckConstraint, Enum as SqlEnum, ForeignKey, String
-from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
+from sqlalchemy import CheckConstraint, Enum as SqlEnum, ForeignKey, Index, LargeBinary, String
+from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship, validates
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .extensions import db
@@ -39,6 +39,10 @@ class User(UserMixin, db.Model):
     __table_args__ = (
         CheckConstraint("(role = 'trabajador' AND area_id IS NOT NULL) OR "
                         "(role <> 'trabajador' AND area_id IS NULL)", name="area_segun_rol"),
+        CheckConstraint("dni IS NULL OR (length(dni) = 8 AND dni NOT GLOB '*[^0-9]*')", name="dni_formato"),
+        CheckConstraint("celular IS NULL OR (length(celular) = 9 AND substr(celular,1,1) = '9' "
+                        "AND celular NOT GLOB '*[^0-9]*')", name="celular_formato"),
+        Index("ix_users_dni_unique", "dni", unique=True),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -46,6 +50,10 @@ class User(UserMixin, db.Model):
     nombres: Mapped[str] = mapped_column(String(80))
     apellidos: Mapped[str] = mapped_column(String(80))
     email: Mapped[str] = mapped_column(String(254), unique=True)
+    dni: Mapped[str | None] = mapped_column(String(8))
+    celular: Mapped[str | None] = mapped_column(String(9))
+    foto: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
+    tiene_foto: Mapped[bool] = column_property(foto.is_not(None))
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[Role] = mapped_column(
         SqlEnum(Role, values_callable=lambda roles: [role.value for role in roles],

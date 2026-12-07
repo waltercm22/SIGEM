@@ -2,7 +2,7 @@
 
 Sistema Inteligente de Gestión Municipal. Proyecto académico de SENATI para el caso de la Municipalidad Provincial de Yau.
 
-SIGEM ofrece autenticación, paneles por rol, expedientes municipales, revisión documental, convocatorias y currículos, reportes PDF, satisfacción ciudadana, notificaciones y auditoría. El Random Forest local emite recomendaciones sujetas a supervisión humana. Su evaluación se realizó con datos sintéticos y las estadísticas administrativas proceden de SQLite.
+SIGEM ofrece autenticación con verificación por correo, paneles por rol, expedientes municipales, revisión documental, convocatorias y currículos, reportes PDF, satisfacción ciudadana, notificaciones y auditoría. El Random Forest local emite recomendaciones sujetas a supervisión humana. Su evaluación se realizó con datos sintéticos y las estadísticas administrativas proceden de SQLite.
 
 ## Requisitos
 
@@ -24,6 +24,34 @@ En un equipo nuevo con Python 3.12, abre PowerShell en la carpeta extraída.
 
 El instalador crea el entorno virtual si falta, instala las versiones de `requirements.txt`, genera una clave local cuando falta `.env` y actualiza SQLite. Si ya tienes un administrador, conserva su cuenta y omite `create-admin`.
 
+### Configuración y prueba de Mailjet
+
+Edita `.env` localmente. Conserva `SIGEM_SECRET_KEY` y las credenciales que ya tengas. Configura `MAIL_PROVIDER=mailjet`, `MAIL_MODE=real`, `MAILJET_API_KEY`, `MAILJET_SECRET_KEY`, `MAILJET_FROM_EMAIL` con un remitente verificado, `MAILJET_FROM_NAME=SIGEM`, `MAILJET_API_URL=https://api.mailjet.com/v3.1/send` y `MAIL_TIMEOUT_SECONDS=15`. Los valores de OTP y sesión de `.env.example` también son los valores predeterminados. [Documentación de Mailjet Send API](https://dev.mailjet.com/docs/email-api/send-api-v31/send-basic-email)
+
+Inicia SIGEM, ingresa el correo de una cuenta propia que puedas consultar y su contraseña, y copia los seis dígitos del mensaje **SIGEM | Código de verificación de acceso**. Si necesitas probar el reenvío, espera 30 segundos y usa solo el código más reciente. Revisa el estado del remitente en Mailjet y la carpeta de correo no deseado si no llega. Un fallo de envío mantiene bloqueado el acceso.
+
+Las cuentas `@example.test` se reservan para demostración sin Internet. Para habilitar una cuenta de prueba que ya existe en la base habitual con una dirección real que controlas, detén SIGEM, actualiza SQLite y ejecuta:
+
+```powershell
+.\.venv\Scripts\python.exe -B -m flask --app app:create_app cambiar-correo-demo
+```
+
+El comando solicita el nombre de usuario y el nuevo correo, comprueba duplicados y revoca sesiones anteriores. Utiliza una dirección distinta y accesible para cada cuenta.
+
+### Demostración sin Internet
+
+Abre PowerShell en la carpeta del proyecto y usa una ventana exclusiva para la demostración:
+
+```powershell
+$env:MAIL_MODE = 'demo'
+.\.venv\Scripts\python.exe -B -m flask --app app:create_app init-db
+.\.venv\Scripts\python.exe -B -m flask --app app:create_app create-admin
+.\.venv\Scripts\python.exe -B -m flask --app app:create_app generar-demo
+.\INICIAR.bat
+```
+
+En esa ventana se usa `instance/sigem-demo.db`. Crea el administrador ficticio con una dirección `@example.test` y una contraseña propia. El código se deposita en `%LOCALAPPDATA%\SIGEM\demo-mail`, accesible desde la cuenta de Windows del operador. Abre allí el archivo de la cuenta ficticia que estás probando. Mantén ese perfil de Windows bajo tu control. No hay una ruta web para el buzón y el modo real nunca cambia a demostración al fallar Mailjet. Tras detener Waitress, cierra esa ventana o ejecuta `Remove-Item Env:MAIL_MODE` para volver a la configuración habitual.
+
 ### Actualizar una instalación existente
 
 Desde la raíz del proyecto, genera una clave local aleatoria si todavía no tienes `.env`. El comando conserva un archivo existente.
@@ -43,7 +71,23 @@ Detén Waitress y ejecuta la actualización desde la raíz del proyecto.
 .\INICIAR.bat
 ```
 
-`init-db` actualiza una instalación anterior agregando las tablas de esta etapa y carga las áreas y tipos de trámite del catálogo en una sola transacción. Conserva las filas y las cuentas existentes. Si detecta una tabla incompatible, se detiene antes de aplicar cambios. Conserva la base original y prepara una migración respaldada para ese esquema. `create-admin` pide los datos y confirma la contraseña sin mostrarla en pantalla. Ejecútalo únicamente en instalaciones que aún necesiten un administrador inicial.
+`init-db` agrega las columnas y tablas requeridas, actualiza la restricción de estados de expedientes y comprueba las claves foráneas antes de confirmar la transacción. Ejecuta la actualización con Waitress detenido. El comando conserva los datos y se puede repetir.
+
+### Duración de sesión para la exposición
+
+La sesión tiene un máximo de tres minutos desde que se verifica el OTP y vence también tras un minuto sin actividad. El encabezado muestra el límite absoluto y, cuando vence antes, el tiempo por inactividad. A los 15 segundos del vencimiento se avisa del motivo. El navegador sincroniza estado y notificaciones en una consulta cada 20 segundos con la pestaña visible, sin prolongar la sesión. El OTP conserva sus cinco minutos de vigencia, tres intentos y espera de 30 segundos para reenviar.
+
+Waitress utiliza un solo monitor de vencimientos y conserva la configuración de hilos. Los recursos públicos versionados aprovechan la caché del navegador entre módulos. Las páginas y fotografías privadas mantienen `no-store`.
+
+Para volver a la duración anterior, cambia únicamente estos valores en `.env` y reinicia Waitress:
+
+```dotenv
+SESSION_IDLE_SECONDS=900
+SESSION_ABSOLUTE_SECONDS=3600
+SESSION_WARNING_SECONDS=60
+```
+
+La actualización agrega DNI y celular como cadenas, un índice único para el DNI y un vínculo entre avisos y postulaciones. Los usuarios anteriores conservan su cuenta y pueden iniciar sesión con el DNI pendiente. Para completarlo, un administrador abre **Usuarios → Registrar DNI**, identifica la cuenta correcta y registra sus ocho dígitos una sola vez. El DNI aparece enmascarado en el listado y en **Mi perfil**. El celular es opcional y se puede mantener desde el perfil. Las validaciones son locales de formato y unicidad.
 
 Abre [SIGEM](http://127.0.0.1:8000/) en el navegador. Waitress escucha en la interfaz local y Flask arranca con la depuración deshabilitada. La ruta [de estado](http://127.0.0.1:8000/health) verifica la conexión a SQLite y devuelve HTTP 200 o 503 según su disponibilidad.
 
@@ -60,18 +104,24 @@ Los nombres importados se conservan tal como figuran en `data/catalogo_tramites.
 1. Como ciudadano, abre **Mis trámites → Registrar solicitud**, elige el tipo y completa asunto y descripción. Anota el código de expediente y consulta el historial. El área y los requisitos se copian del catálogo al expediente.
 2. Como trabajador del área asignada o administrador, abre **Expedientes** y busca el código. Usa **Actualizar estado** para atenderlo. Las transiciones permitidas son Registrado → En revisión, En revisión → Observado o En proceso, Observado → En revisión y En proceso → Observado o Resuelto. Las observaciones y resoluciones requieren una explicación visible para el ciudadano.
 3. En **Documentos**, el ciudadano adjunta un PDF legible de hasta 10 MB por requisito. El personal puede descargarlo, validarlo u observarlo. SQLite almacena los archivos como datos privados y el conteo suma requisitos distintos, aunque existan varias versiones. La revisión actualiza la recomendación. En expedientes anteriores sin PDF se conserva la verificación manual hasta incorporar documentos. **Validar prioridad** guarda la decisión humana y las reevaluaciones conservan el historial.
-4. Abre **Notificaciones** para consultar los avisos y marcarlos como leídos. El contador se actualiza cada 30 segundos con la pestaña visible. El área recibe un aviso de prioridad alta por expediente y destinatario. Si el área no tiene trabajadores activos, se avisa a los administradores activos.
+4. Abre **Notificaciones** para consultar el expediente o la postulación vinculados y marcar un aviso o todos como leídos. El contador se actualiza cada 30 segundos con la pestaña visible. El área recibe un aviso de prioridad alta por expediente y destinatario. Si el área no tiene trabajadores activos, se avisa a los administradores activos.
 
-El modelo se carga una vez por proceso después de comprobar las versiones instaladas y la firma de entrada. Los días se cuentan por fechas UTC y la carga del área incluye sus otros expedientes abiertos, excluyendo el expediente evaluado. El plazo simulado aparece como superado al pasar el número de días indicado y solo se contabiliza en expedientes abiertos. Si la evaluación falla, el trámite sigue registrado y la recomendación queda pendiente. Los gráficos pueden consultarse sin Internet.
+El modelo se carga una vez por proceso después de comprobar las versiones instaladas y la firma de entrada. Los días se cuentan por fechas UTC y la carga del área incluye sus otros expedientes abiertos, excluyendo el expediente evaluado. Los plazos de referencia son simulados. Al ejecutar `INICIAR.bat`, un único monitor de Waitress comprueba cada minuto los expedientes abiertos que superaron su plazo y emite un aviso por destinatario, sin ejecutar inferencias. El comando `reevaluar-tramites` también realiza esta comprobación. Con el servidor apagado no se generan avisos; los expedientes aún abiertos se comprueban al volver a iniciarlo. Si la evaluación falla, el trámite sigue registrado y la recomendación queda pendiente.
 
 ## Convocatorias, reportes y satisfacción
 
-- **Convocatorias.** El administrador publica una convocatoria con requisitos profesionales objetivos y fechas. El ciudadano adjunta un currículo PDF y ve su estado en la convocatoria. PyPDF extrae texto para detectar coincidencias de frases. Las coincidencias se muestran junto a la lista que marca el revisor. Los documentos escaneados sin texto seleccionable requieren revisión visual. La decisión corresponde al personal.
+- **Convocatorias.** El administrador publica convocatorias y puede asignar una revisión a un trabajador. El ciudadano adjunta el currículo PDF, confirma la postulación y consulta **Mis postulaciones**. Desde ahí puede revisar el historial, consultar o descargar el PDF y subsanar una observación con un nuevo archivo. PyPDF detecta coincidencias de frases junto a la lista de requisitos que marca el revisor. Los documentos escaneados sin texto seleccionable requieren revisión visual. La decisión corresponde al personal.
 - **Reportes.** Aplica filtros en el listado de expedientes y selecciona **Exportar resultados a PDF**. Cada expediente ofrece una ficha y el módulo **Evaluación del modelo** ofrece su propio PDF. Los reportes respetan los permisos del usuario y la ficha del ciudadano utiliza el historial que puede consultar.
 - **Satisfacción.** En un expediente resuelto, el ciudadano puede valorar una sola vez la atención de 1 a 5 y dejar un comentario. El administrador puede ver la distribución, el promedio y los comentarios en **Satisfacción**.
 - **Auditoría.** El administrador puede buscar eventos por acción, usuario, texto y fechas. El registro de cada operación utiliza identificadores internos y omite contenidos de documentos, contraseñas y tokens.
 
 ## Reevaluación y demostración
+
+- **Rechazo.** El trabajador del área puede proponer una decisión desfavorable. Un administrador revisa la propuesta y debe confirmar su propia justificación. SIGEM registra ambas acciones y avisa al ciudadano de la decisión final. **Observado** permite subsanar. **Resuelto** y **Rechazado** cierran el trámite y permiten calificar la atención. El sistema excluye ambos estados de la carga activa, las alertas nuevas de vencimiento y la reevaluación periódica.
+- **Prioridades.** Solo el personal con acceso al expediente puede consultar recomendaciones, probabilidades y prioridades validadas. En **Evaluación del modelo → Simulador de prioridades**, carga cada caso y pulsa **Calcular prioridad**. Los casos 1, 2 y 3 dieron, respectivamente, Baja, Media y Alta en la verificación con el Pipeline local. La herramienta no modifica expedientes. Para ejemplos existentes, entra como administrador y usa el filtro **Prioridad operativa** en Expedientes. Busca los asuntos **Solicitud de muestra**. La base inspeccionada tenía 8 ejemplos Baja, 17 Media y 15 Alta.
+- **Fotografías.** En **Mi perfil**, elige un JPEG, PNG o WebP de hasta 2 MB. La vista previa es local. SIGEM guarda una copia privada de 256 × 256, recortada sin deformación y sin metadatos. Solo la propia cuenta puede consultar, reemplazar o eliminar su fotografía. Al eliminarla vuelven las iniciales.
+
+El escudo de Yau es una identidad gráfica creada para este prototipo académico. Se utiliza localmente en la interfaz, el favicon y los reportes.
 
 ```powershell
 .\.venv\Scripts\python.exe -B -m flask --app app:create_app reevaluar-tramites
@@ -97,13 +147,7 @@ Para preparar la instalación sin Internet, usa un equipo conectado con Python 3
 .\EXPORTAR_PROYECTO.ps1 -IncluirWheelhouse
 ```
 
-Copia el ZIP a la otra computadora, extráelo y ejecuta `.\INSTALAR.bat --offline` desde la carpeta extraída. Si es una base nueva, crea el administrador antes de ejecutar `.\INICIAR.bat`. El ZIP predeterminado excluye la base local, `.env`, `.venv`, Git y archivos temporales. Para incluir una base que ya esté cerrada y contenga exclusivamente cuentas, documentos y datos ficticios autorizados:
-
-```powershell
-.\EXPORTAR_PROYECTO.ps1 -BaseFicticia .\copia-demo.db -ConfirmarDatosFicticios
-```
-
-Esta opción conserva los datos de la copia suministrada, incluidas sus cuentas ficticias. Los PDF ya están dentro de SQLite. Mantén los datos reales fuera del paquete.
+Copia el ZIP a la otra computadora, extráelo y ejecuta `.\INSTALAR.bat --offline` desde la carpeta extraída. Para una demostración desconectada, sigue la sección de demostración y crea los datos en destino. El ZIP excluye todas las bases, los PDF privados, las sesiones, los desafíos, `.env`, `.venv`, Git y archivos temporales.
 
 ## Pruebas
 
@@ -112,7 +156,7 @@ Esta opción conserva los datos de la copia suministrada, incluidas sus cuentas 
 .\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider -q
 ```
 
-Las pruebas usan una base temporal y datos ficticios.
+Las pruebas usan bases temporales, cuentas ficticias y un transporte de Mailjet simulado. Las fechas y horas visibles usan `America/Lima`. El almacenamiento de instantes y los cálculos existentes del modelo conservan UTC. `tzdata` ya está declarado en las dependencias para Windows.
 
 ## Estructura
 

@@ -2,14 +2,23 @@
 {% block title %}Notificaciones | SIGEM{% endblock %}
 {% block content %}
 <h1>Notificaciones</h1>
+{% if page.items %}
+<form method="post" action="{{ url_for('notifications.read_all') }}" class="mb-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn btn-outline-primary btn-sm" type="submit">Marcar todas como leídas</button>
+</form>
+{% endif %}
 <ul class="list-unstyled notification-list">
   {% for notice in page.items %}
-  <li class="surface">
-    <h2 class="h5">{{ notice.titulo }}</h2><p>{{ notice.mensaje }}</p>
-    <p class="small">{{ notice.fecha_creacion.strftime('%d/%m/%Y %H:%M') }} UTC</p>
+  <li class="surface{% if not notice.leida %} is-unread{% endif %}">
+    {% set symbols = {'registro': '+', 'asignacion': '→', 'estado': '↻', 'documento': '▤', 'prioridad': '!', 'vencimiento': '!', 'valoracion': '★', 'convocatoria': '▣'} %}
+    <h2 class="h5"><span class="notice-symbol" aria-hidden="true">{{ symbols.get(notice.tipo, '·') }}</span> {{ notice.titulo }}</h2><p>{{ notice.mensaje }}</p>
+    <p class="small">{{ notice.fecha_creacion|lima }}</p>
     <div class="d-flex gap-2 flex-wrap">
     {% if notice.tramite_id %}<a class="btn btn-outline-primary btn-sm" href="{{ url_for('tramites.detail', item_id=notice.tramite_id) }}">Ver expediente</a>{% endif %}
+    {% if notice.postulacion_id %}<a class="btn btn-outline-primary btn-sm" href="{{ url_for('recruitment.application', application_id=notice.postulacion_id) }}">Ver postulación</a>{% endif %}
     {% if not notice.leida %}
+    <span class="status-pill pending">Sin leer</span>
     <form method="post" action="{{ url_for('notifications.read', item_id=notice.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button class="btn btn-outline-secondary btn-sm" type="submit">Marcar como leída</button>

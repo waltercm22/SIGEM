@@ -1,11 +1,13 @@
 from flask import Blueprint
-from flask_login import login_required
+from flask_login import current_user, login_required
 
 from app.extensions import db
 from app.models import Role
 from app.routes.tramites import filtered_expedientes, find_item, visible_history
 from app.services.accounts import roles_required
 from app.services.metrics import load_metrics
+from app.services.dates import lima
+from app.services.display import label
 from app.services.prediction import model_info
 from app.services.reports import report
 
@@ -19,9 +21,11 @@ def expedientes():
     query, filters = filtered_expedientes()
     items = db.session.scalars(query).all()
     active = ", ".join(f"{key}: {value}" for key, value in filters.items() if value)
-    return report("Reporte de expedientes", ["Código", "Asunto", "Área", "Estado", "Prioridad", "Registro UTC"],
-                  [(item.codigo_expediente, item.asunto, item.area.nombre, item.estado,
-                    item.prioridad_operativa, item.fecha_registro.date().isoformat()) for item in items],
+    staff = current_user.role != Role.CIUDADANO
+    return report("Reporte de expedientes", ["Código", "Asunto", "Área", "Estado",
+                  *(["Prioridad"] if staff else []), "Registro"],
+                  [(item.codigo_expediente, item.asunto_publico, label(item.area.nombre), item.estado,
+                    *([item.prioridad_operativa] if staff else []), lima(item.fecha_registro)) for item in items],
                   "sigem-tramites.pdf", notes=(f"Filtros: {active or 'todos los permitidos'}", f"Total: {len(items)}"))
 
 
@@ -29,12 +33,15 @@ def expedientes():
 @login_required
 def expediente(item_id):
     item = find_item(item_id)
-    return report(f"Ficha {item.codigo_expediente}", ["Fecha UTC", "Acción", "Estado", "Observación"],
-                  [(event.fecha.strftime("%d/%m/%Y %H:%M"), event.accion.replace("_", " "),
+    notes = [item.asunto_publico, item.descripcion, f"Área: {label(item.area.nombre)} · Estado: {item.estado}",
+             f"Plazo de referencia: {item.plazo_maximo} días"]
+    if current_user.role != Role.CIUDADANO:
+        notes.append(f"Prioridad operativa: {item.prioridad_operativa or 'Pendiente'}")
+    return report(f"Ficha {item.codigo_expediente}", ["Fecha", "Acción", "Estado", "Observación"],
+                  [(lima(event.fecha), event.accion.replace("_", " "),
                     event.estado_nuevo, event.observacion) for event in visible_history(item)],
                   f"{item.codigo_expediente}.pdf",
-                  notes=(item.asunto, item.descripcion, f"Área: {item.area.nombre} · Estado: {item.estado}",
-                         f"Prioridad operativa: {item.prioridad_operativa or 'Pendiente'} · Plazo simulado: {item.plazo_maximo} días"))
+                  notes=notes)
 
 
 @bp.get("/modelo.pdf")
@@ -52,5 +59,5 @@ def model():
     return report("Evaluación del modelo Random Forest", ["Indicador", "Resultado"], rows,
                   "sigem-evaluacion-modelo.pdf",
                   notes=("Entrenamiento y evaluación con datos sintéticos.",
-                         f"Versión {info['version_modelo']} · {info['registros_prueba']} registros de prueba."))
+                         f"{info['registros_prueba']} registros de prueba."))
 

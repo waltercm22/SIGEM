@@ -21,18 +21,20 @@
 {% if page.items %}
 <div class="surface table-responsive">
   <table class="table align-middle">
-    <thead><tr><th scope="col">Cuenta</th><th scope="col">Rol y área</th><th scope="col">Estado</th><th scope="col">Registro (UTC)</th><th scope="col">Acciones</th></tr></thead>
+    <thead><tr><th scope="col">Cuenta</th><th scope="col">DNI / celular</th><th scope="col">Rol y área</th><th scope="col">Estado</th><th scope="col">Registro</th><th scope="col">Acciones</th></tr></thead>
     <tbody>
       {% for user in page.items %}
       <tr>
         <th scope="row">{{ user.nombres }} {{ user.apellidos }}
           <small class="d-block fw-normal">{{ user.username }} · {{ user.email }}</small></th>
-        <td>{{ user.role.value|capitalize }}{% if user.area %}<small class="d-block">{{ user.area.nombre }}</small>{% endif %}</td>
+        <td>{{ user.dni|privado }} / {{ user.celular|privado if user.celular else '—' }}</td>
+        <td>{{ user.role.value|capitalize }}{% if user.area %}<small class="d-block">{{ user.area.nombre|etiqueta }}</small>{% endif %}</td>
         <td><span class="status-pill {{ 'status-active' if user.activo else 'pending' }}">{{ 'Activo' if user.activo else 'Inactivo' }}</span></td>
-        <td>{{ user.fecha_creacion.strftime('%d/%m/%Y') }}</td>
+        <td>{{ user.fecha_creacion|lima }}</td>
         <td>
           <div class="d-flex flex-wrap gap-2">
             <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.edit_user', user_id=user.id) }}">Editar</a>
+            {% if not user.dni %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.register_dni', user_id=user.id) }}">Registrar DNI</a>{% endif %}
             <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.reset_password', user_id=user.id) }}">Contraseña</a>
             {% if user.id != current_user.id %}
             <form method="post" action="{{ url_for('admin.user_status', user_id=user.id) }}">

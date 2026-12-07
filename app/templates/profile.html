@@ -1,14 +1,37 @@
 {% extends "base.html" %}
 {% from "fields.html" import fields %}
+{% from "avatar.html" import avatar %}
 {% block title %}Mi perfil | SIGEM{% endblock %}
 {% block content %}
 <h1>Mi perfil</h1>
+<section class="surface profile-overview mb-3" aria-labelledby="profile-name">
+  <div class="profile-photo">
+    <div id="profile-current-photo">{{ avatar(current_user, 'avatar-preview') }}</div>
+    <img id="photo-preview" class="account-avatar avatar-preview" alt="Vista previa de la nueva fotografía" hidden>
+  </div>
+  <div class="profile-overview-details">
+    <h2 id="profile-name" class="h4">{{ current_user.nombres }} {{ current_user.apellidos }}</h2>
+    <p class="d-flex align-items-center flex-wrap gap-2">
+      <span>{{ current_user.role.value|capitalize }}</span>
+      <span class="status-pill status-active">Cuenta activa</span>
+    </p>
+    <p class="small section-description">JPEG, PNG o WebP. Máximo 2 MB.</p>
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('profile.upload_photo') }}">
+      {{ fields(photo_form) }}
+      <button class="btn btn-primary" type="submit">{{ 'Cambiar fotografía' if current_user.tiene_foto else 'Subir fotografía' }}</button>
+    </form>
+    {% if current_user.tiene_foto %}<form method="post" action="{{ url_for('profile.remove_photo') }}" class="mt-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-outline-danger" type="submit">Eliminar fotografía</button>
+    </form>{% endif %}
+  </div>
+</section>
 <div class="surface form-card">
   <dl>
     <dt>Nombre de usuario</dt><dd>{{ current_user.username }}</dd>
-    <dt>Rol</dt><dd>{{ current_user.role.value|capitalize }}</dd>
+    <dt>DNI</dt><dd>{{ current_user.dni|privado }}{% if not current_user.dni %} · Solicita el registro a un administrador{% endif %}</dd>
     {% if current_user.area %}
-    <dt>Área municipal</dt><dd>{{ current_user.area.nombre }}</dd>
+    <dt>Área municipal</dt><dd>{{ current_user.area.nombre|etiqueta }}</dd>
     {% endif %}
   </dl>
   <form method="post">

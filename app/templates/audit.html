@@ -12,9 +12,9 @@
 <div><button class="btn btn-primary">Filtrar</button></div></form>
 {% if page.items %}
 <div class="surface table-responsive"><table class="table">
-<thead><tr><th>Fecha (UTC)</th><th>Acción</th><th>Módulo</th><th>Usuario</th><th>Detalle</th></tr></thead>
+<thead><tr><th>Fecha</th><th>Acción</th><th>Módulo</th><th>Usuario</th><th>Detalle</th></tr></thead>
 <tbody>{% for event in page.items %}
-<tr><td>{{ event.fecha.strftime('%d/%m/%Y %H:%M') }}</td><th scope="row">{{ event.accion|replace('_', ' ') }}</th><td>{{ event.modulo }}</td><td>{{ users.get(event.usuario_id, 'Sistema') }}</td><td>{{ event.detalle }}</td></tr>
+<tr><td>{{ event.fecha|lima }}</td><th scope="row">{{ event.accion|replace('_', ' ') }}</th><td>{{ event.modulo }}</td><td>{{ users.get(event.usuario_id, 'Sistema') }}</td><td>{{ event.detalle }}</td></tr>
 {% endfor %}</tbody></table></div>
 {% else %}<p class="surface">No se encontraron eventos.</p>{% endif %}
 {{ pages(page, 'oversight.audit_log', filters) }}

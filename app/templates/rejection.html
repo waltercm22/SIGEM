@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "fields.html" import fields %}
+{% block title %}Rechazo de expediente | SIGEM{% endblock %}
+{% block content %}
+<h1>{{ 'Confirmar rechazo' if administrator else 'Proponer rechazo' }}</h1>
+<p class="section-description">{{ item.codigo_expediente }} · {{ item.asunto_publico }}</p>
+{% if administrator %}
+<div class="alert alert-warning">
+  <strong>Propuesta del personal · {{ proposal.fecha|lima }}</strong>
+  <p class="preserve-lines mb-0">{{ proposal.observacion }}</p>
+</div>
+{% else %}
+<p>La propuesta quedará en el historial interno. Un administrador debe confirmar la decisión.</p>
+{% endif %}
+<form class="surface form-card" method="post">
+  {{ fields(form) }}
+  <button class="btn btn-danger" type="submit">{{ 'Confirmar rechazo' if administrator else 'Enviar propuesta' }}</button>
+  <a class="btn btn-outline-secondary" href="{{ url_for('tramites.detail', item_id=item.id) }}">Cancelar</a>
+</form>
+{% endblock %}
+

@@ -1,6 +1,7 @@
 # Entornos virtuales
 .venv/
 venv/
+env/
 
 # Archivos temporales de Python
 __pycache__/
@@ -8,18 +9,33 @@ __pycache__/
 *.pyo
 .ipynb_checkpoints/
 
-# Pruebas
+# Pruebas automatizadas
 .pytest_cache/
 .coverage
+htmlcov/
 
-# Variables de entorno
+# Variables de entorno y credenciales
 .env
+.env.*
+!.env.example
+secrets/
+credentials.json
+*.pem
+*.key
 
 # Base de datos y documentos privados
 instance/
 uploads/
 *.db
+*.sqlite
 *.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Correos locales de demostracion
+mail_outbox/
+outbox/
 
 # Dependencias offline
 wheelhouse/
@@ -27,9 +43,12 @@ wheelhouse/
 # Configuracion local
 .vscode/
 
-# Archivos comprimidos de integracion
+# Archivos comprimidos y exportaciones
 SIGEM_Machine_Learning.zip
+SIGEM_Portable*.zip
 SIGEM-portable-*.zip
+exportaciones/
+backups/
 
 # Archivos temporales
 *.log

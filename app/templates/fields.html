@@ -1,13 +1,21 @@
-{% macro fields(form) %}
+{% macro fields(form, register=false) %}
   {{ form.hidden_tag() }}
   {% for field in form if field.type not in ('CSRFTokenField', 'HiddenField') %}
-  {% set errors = {'aria_invalid': 'true', 'aria_describedby': field.id ~ '-errors'} if field.errors else {} %}
+  {% set described = ((field.id ~ '-ayuda ') if field.description else '') ~ ((field.id ~ '-errors') if field.errors else '') %}
+  {% set errors = {'aria_describedby': described|trim, 'aria_invalid': 'true' if field.errors else 'false'} if described else {} %}
   <div class="mb-3">
     {% if field.type == 'BooleanField' %}
       <div class="form-check">
         {{ field(class='form-check-input', **errors) }}
         {{ field.label(class='form-check-label') }}
       </div>
+    {% elif field.type == 'RadioField' %}
+      <fieldset class="rating-options">
+        <legend class="form-label">{{ field.label.text }}</legend>
+        {% for option in field %}
+        <label class="rating-choice">{{ option(class='form-check-input', **errors) }} <span>{{ option.label.text }}</span></label>
+        {% endfor %}
+      </fieldset>
     {% else %}
       {{ field.label(class='form-label') }}
       {% set style = 'form-select' if field.type == 'SelectField' else 'form-control' %}
@@ -19,11 +27,13 @@
         </div>
       {% endif %}
     {% endif %}
+    {% if field.description %}<small class="form-text d-block" id="{{ field.id }}-ayuda">{{ field.description }}</small>{% endif %}
     {% if field.errors %}
     <ul class="text-danger list-unstyled small mt-1 mb-0" id="{{ field.id }}-errors">
       {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
     </ul>
     {% endif %}
+    {% if register %}<p class="text-danger small mb-0 mt-1" id="{{ field.id }}-registro" data-register-message hidden></p>{% endif %}
   </div>
   {% endfor %}
 {% endmacro %}

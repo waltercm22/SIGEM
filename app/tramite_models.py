@@ -7,13 +7,15 @@ from .extensions import db
 from .models import Area, User, utc_now
 
 
-STATES = ("Registrado", "En revisión", "Observado", "En proceso", "Resuelto")
+TERMINAL = ("Resuelto", "Rechazado")
+STATES = ("Registrado", "En revisión", "Observado", "En proceso", *TERMINAL)
 TRANSITIONS = {
     "Registrado": ("En revisión",),
     "En revisión": ("Observado", "En proceso"),
     "Observado": ("En revisión",),
     "En proceso": ("Observado", "Resuelto"),
     "Resuelto": (),
+    "Rechazado": (),
 }
 PRIORITIES = ("Alta", "Baja", "Media")
 COMPLEXITIES = ("Baja", "Media", "Alta")
@@ -39,8 +41,8 @@ class TipoTramite(db.Model):
 class Tramite(db.Model):
     __tablename__ = "tramites"
     __table_args__ = (
-        CheckConstraint("estado IN ('Registrado','En revisión','Observado','En proceso','Resuelto')"),
-        CheckConstraint("(estado = 'Resuelto') = (fecha_resolucion IS NOT NULL)"),
+        CheckConstraint("estado IN ('Registrado','En revisión','Observado','En proceso','Resuelto','Rechazado')"),
+        CheckConstraint("(estado IN ('Resuelto','Rechazado')) = (fecha_resolucion IS NOT NULL)"),
         CheckConstraint("plazo_maximo > 0 AND documentos_entregados BETWEEN 0 AND documentos_requeridos"),
         CheckConstraint("nivel_complejidad IN ('Baja','Media','Alta') AND impacto_servicio IN ('Bajo','Medio','Alto')"),
         CheckConstraint("prioridad_recomendada IN ('Baja','Media','Alta')"),
@@ -77,12 +79,21 @@ class Tramite(db.Model):
     demo_key: Mapped[str | None] = mapped_column(String(32), unique=True)
 
     @property
+    def asunto_publico(self):
+        prefix = "Demostración ficticia "
+        return f"Solicitud de muestra {self.asunto[len(prefix):]}" if self.demo_key and self.asunto.startswith(prefix) else self.asunto
+
+    @property
     def prioridad_operativa(self):
         return self.prioridad_validada or (None if self.prediccion_pendiente else self.prioridad_recomendada)
 
     @property
+    def finalizado(self):
+        return self.estado in TERMINAL
+
+    @property
     def vencido(self):
-        return self.estado != "Resuelto" and (utc_now().date() - self.fecha_registro.date()).days > self.plazo_maximo
+        return not self.finalizado and (utc_now().date() - self.fecha_registro.date()).days > self.plazo_maximo
 
 
 class Prediccion(db.Model):
@@ -118,6 +129,7 @@ class Notificacion(db.Model):
     id: Mapped[int] = mapped_column(primary_key=True)
     usuario_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     tramite_id: Mapped[int | None] = mapped_column(ForeignKey("tramites.id"))
+    postulacion_id: Mapped[int | None] = mapped_column(ForeignKey("postulaciones.id"), index=True)
     titulo: Mapped[str] = mapped_column(String(120))
     mensaje: Mapped[str] = mapped_column(String(300))
     tipo: Mapped[str] = mapped_column(String(20))

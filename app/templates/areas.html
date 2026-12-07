@@ -13,7 +13,7 @@
     <tbody>
       {% for area, workers in rows %}
       <tr>
-        <th scope="row">{{ area.nombre }}</th><td>{{ area.descripcion or 'Sin descripción' }}</td>
+        <th scope="row">{{ area.nombre|etiqueta }}</th><td>{{ area.descripcion or 'Sin descripción' }}</td>
         <td><span class="status-pill {{ 'status-active' if area.activo else 'pending' }}">{{ 'Activa' if area.activo else 'Inactiva' }}</span></td>
         <td>{{ workers }}</td>
         <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.edit_area', area_id=area.id) }}">Editar</a></td>

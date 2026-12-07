@@ -8,20 +8,22 @@ from .extensions import db
 from .models import Role, User, utc_now
 from .services.accounts import identity_conflicts, lock_writes
 from .services.demo_extras import supplement_demo
+from .services.deadlines import notify_deadlines
 from .services.tramites import alert_high, change_state, evaluate, register
-from .tramite_models import COMPLEXITIES, IMPACTS, TipoTramite, Tramite
+from .tramite_models import COMPLEXITIES, IMPACTS, TERMINAL, TipoTramite, Tramite
 
 
 @click.command("reevaluar-tramites")
 @with_appcontext
 def reevaluate_open():
-    ids = db.session.scalars(select(Tramite.id).where(Tramite.estado != "Resuelto")).all()
+    notify_deadlines()
+    ids = db.session.scalars(select(Tramite.id).where(Tramite.estado.not_in(TERMINAL))).all()
     db.session.rollback()
     created = pending = 0
     for item_id in ids:
         lock_writes()
         item = db.session.get(Tramite, item_id)
-        if item.estado != "Resuelto":
+        if not item.finalizado:
             created += evaluate(item, "Reevaluación periódica")
             pending += item.prediccion_pendiente
         db.session.commit()
@@ -63,7 +65,10 @@ def demo_data():
         email = f"{username}@example.test"
         if identity_conflicts(email, username):
             raise click.ClickException("Existe una cuenta con un identificador reservado para la demostración.")
-        user = User(username=username, nombres="Cuenta ficticia", apellidos=username,
+        demo_dni = f"{(98000000 if role == Role.TRABAJADOR else 99000000) + int(username.rsplit('.', 1)[-1][1:]):08d}"
+        if db.session.scalar(select(User.id).where(User.dni == demo_dni)):
+            raise click.ClickException("Un identificador de prueba ya está en uso.")
+        user = User(username=username, nombres="Cuenta de prueba", apellidos="Demostración", dni=demo_dni,
                     email=email, role=role, area_id=area_id)
         user.set_password(password)
         db.session.add(user)
@@ -77,7 +82,7 @@ def demo_data():
     for index in range(40):
         kind = kinds[index % len(kinds)]
         item = register(
-            citizens[(index // 3) % len(citizens)], kind, f"Demostración ficticia {index + 1:02d}",
+            citizens[(index // 3) % len(citizens)], kind, f"Solicitud de muestra {index + 1:02d}",
             "Expediente simulado para fines académicos.",
             registered=utc_now() - timedelta(days=(index * 3) % 49),
             demo_key=f"sigem-demo-{index + 1:02d}",

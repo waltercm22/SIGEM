@@ -14,7 +14,7 @@ from app.extensions import db
 from app.models import utc_now
 from app.services.demo_extras import demo_pdf
 from app.tramite_models import Prediccion, TipoTramite, Tramite
-from test_accounts import app, post, ready, sign_in
+from test_accounts import app, create_worker, post, ready, sign_in
 from test_tramites import citizen, submit
 
 
@@ -77,8 +77,8 @@ def test_recruitment_human_checklist_and_curriculum_permissions(ready):
     assert result.status_code == 302, result.get_data(as_text=True)
     cv = demo_pdf("Experiencia en gestion documental")
     assert post(visitor, result.location, {"archivo": attachment(cv)}).status_code == 302
-    assert "Recibida" in visitor.get(result.location).get_data(as_text=True)
-    assert "Recibida" not in other.get(result.location).get_data(as_text=True)
+    assert "Presentado" in visitor.get(result.location).get_data(as_text=True)
+    assert "Presentado" not in other.get(result.location).get_data(as_text=True)
     with ready.app_context():
         entry = db.session.scalar(select(Postulacion))
         app_id = entry.id
@@ -86,11 +86,28 @@ def test_recruitment_human_checklist_and_curriculum_permissions(ready):
     path = f"/convocatorias/postulaciones/{app_id}"
     assert other.get(f"{path}/pdf").status_code == 404
     assert visitor.get(f"{path}/pdf").data == cv
+    assert visitor.get(f"{path}/ver-pdf").headers["Content-Disposition"].startswith("inline;")
     assert visitor.get(f"{path}/revisar").status_code == 403
     assert "Coincidencia textual" in admin.get(f"{path}/revisar").get_data(as_text=True)
-    assert post(admin, f"{path}/revisar", {
-        "estado": "Revisión concluida", "verificados": ["0"], "observacion": "Revisado por el personal.",
+    worker_id, _ = create_worker(ready, admin)
+    worker = ready.test_client()
+    sign_in(worker, "operador@example.test")
+    assert 'href="/convocatorias/postulaciones"' not in worker.get("/panel/trabajador").get_data(as_text=True)
+    assert worker.get(f"{path}/pdf").status_code == 404
+    assert post(admin, f"{path}/asignar", {"asignado_id": worker_id}).status_code == 302
+    assert "Revisión de postulación asignada" in worker.get("/notificaciones/").get_data(as_text=True)
+    assert worker.get(f"{path}/pdf").status_code == 200
+    assert post(worker, f"{path}/revisar", {
+        "estado": "Observado", "observacion": "Adjunta el documento de hojas de cálculo.",
     }).status_code == 302
+    assert "Adjunta el documento" in visitor.get(path).get_data(as_text=True)
+    assert post(visitor, path, {"archivo": attachment(demo_pdf("Gestion documental y hojas de calculo"))}).status_code == 302
+    assert "Subsanado" in visitor.get("/convocatorias/postulaciones").get_data(as_text=True)
+    assert post(worker, f"{path}/revisar", {
+        "estado": "Revisión finalizada", "verificados": ["0"], "observacion": "Revisado por el personal.",
+    }).status_code == 302
+    history = visitor.get(path).get_data(as_text=True)
+    assert "Revisión finalizada" in history and "Actualización de currículo" in history
     assert "Postulación actualizada" in visitor.get("/notificaciones/").get_data(as_text=True)
     assert post(visitor, result.location, {"archivo": attachment(cv)}, "/perfil/").status_code == 409
 
@@ -121,7 +138,10 @@ def test_reports_satisfaction_and_audit_scope(ready):
         assert post(admin, f"/tramites/{item_id}/estado", {
             "estado": state, "observacion": "Observación ficticia.",
         }).status_code == 302
+    assert "Calificar atención" in owner.get("/tramites/").get_data(as_text=True)
+    assert "Muy satisfecho" in owner.get(feedback).get_data(as_text=True)
     assert post(owner, feedback, {"valoracion": 5, "comentario": "Atención ficticia."}).status_code == 302
+    assert "5 de 5 estrellas" in owner.get("/tramites/").get_data(as_text=True)
     assert post(owner, feedback, {"valoracion": 1}, "/perfil/").status_code == 302
     assert "Atención ficticia." in admin.get("/admin/satisfaccion").get_data(as_text=True)
     assert owner.get("/admin/satisfaccion").status_code == 403
@@ -159,7 +179,8 @@ def test_portable_archive_excludes_local_data(tmp_path):
     with ZipFile(output) as archive:
         names = set(archive.namelist())
     assert {".env.example", "INSTALAR.bat", "INICIAR.bat", "PREPARAR_OFFLINE.bat",
-            "modelos/modelo_prioridad.joblib", "app/templates/documents.html"} <= names
+            "modelos/modelo_prioridad.joblib", "app/templates/documents.html",
+            "app/static/img/escudo-yau.svg", "app/static/img/escudo-yau.png"} <= names
     assert not any(name == ".env" or name.startswith((".venv/", ".git/", "instance/")) for name in names)
 
 
