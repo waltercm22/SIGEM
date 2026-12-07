@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SIGEM{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/sigem.css') }}">
+  {% block scripts %}{% endblock %}
+</head>
+<body>
+  <a class="visually-hidden-focusable skip-link" href="#contenido">Saltar al contenido</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="{{ url_for('main.home') }}">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span><strong>SIGEM</strong><small>Gestión municipal</small></span>
+      </a>
+      <nav aria-label="Navegación administrativa">
+        <a class="nav-item {{ 'active' if request.endpoint == 'main.home' }}"
+           href="{{ url_for('main.home') }}" {% if request.endpoint == 'main.home' %}aria-current="page"{% endif %}>
+          <span class="nav-icon" aria-hidden="true"></span> Inicio
+        </a>
+        <a class="nav-item" href="{{ url_for('main.home') }}#modulos">
+          <span class="nav-icon modules-icon" aria-hidden="true"></span> Módulos previstos
+        </a>
+      </nav>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <span>Municipalidad Provincial de Yau</span>
+        <span class="project-tag">Proyecto académico · SENATI</span>
+      </header>
+      <main id="contenido" class="page">{% block content %}{% endblock %}</main>
+    </div>
+  </div>
+</body>
+</html>

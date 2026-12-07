@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Inicio | SIGEM{% endblock %}
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/metrics.js') }}"></script>
+{% endblock %}
+{% block content %}
+<section class="hero" aria-labelledby="titulo">
+  <div class="hero-content">
+    <p class="hero-kicker">SIGEM</p>
+    <h1 id="titulo">Sistema Inteligente de Gestión Municipal</h1>
+    <p>Proyecto para digitalizar trámites, facilitar el seguimiento de expedientes y apoyar la revisión de prioridades.</p>
+    <a class="btn btn-light" href="#modulos">Consultar módulos previstos</a>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="evaluacion">
+  <h2 id="evaluacion">Evaluación del modelo de prioridad</h2>
+  <p class="section-description">Random Forest evaluado con datos sintéticos. Los valores corresponden al conjunto de prueba.</p>
+  <div class="metric-grid">
+    {% for key, label in [
+      ('accuracy', 'Exactitud'),
+      ('precision_macro', 'Precisión macro'),
+      ('recall_macro', 'Sensibilidad macro'),
+      ('f1_macro', 'F1 macro'),
+      ('recall_prioridad_alta', 'Sensibilidad · prioridad alta')
+    ] %}
+    <article class="metric-card">
+      <h3>{{ label }}</h3>
+      <p>{{ ('%.2f'|format(metrics[key] * 100))|replace('.', ',') }} %</p>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section" aria-labelledby="matriz">
+  <h2 id="matriz">Matriz de confusión</h2>
+  <div class="matrix-card">
+    <div class="chart-container" hidden>
+      <canvas id="matrix-chart" aria-hidden="true"
+        data-labels='{{ metrics.orden_clases_matriz|tojson }}'
+        data-matrix='{{ metrics.matriz_confusion|tojson }}'></canvas>
+    </div>
+    <table class="table align-middle">
+      <caption>Filas de prioridad real y columnas de prioridad predicha</caption>
+      <thead><tr>
+        <th scope="col">Real / predicha</th>
+        {% for label in metrics.orden_clases_matriz %}<th scope="col">{{ label }}</th>{% endfor %}
+      </tr></thead>
+      <tbody>
+        {% for row in metrics.matriz_confusion %}
+        <tr>
+          <th scope="row">{{ metrics.orden_clases_matriz[loop.index0] }}</th>
+          {% for value in row %}<td>{{ value }}</td>{% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section" id="modulos" aria-labelledby="titulo-modulos">
+  <h2 id="titulo-modulos">Módulos previstos</h2>
+  <ul class="module-grid list-unstyled">
+    {% for module in modules %}
+    <li><span>{{ module }}</span><span class="pending">Pendiente</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}
