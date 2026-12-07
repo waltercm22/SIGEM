@@ -3,7 +3,7 @@
 {% block title %}{{ title }} | SIGEM{% endblock %}
 {% block content %}
 <h1>{{ title }}</h1>
-<form method="post" class="surface form-card">
+<form method="post" class="surface form-card"{% if multipart %} enctype="multipart/form-data"{% endif %}>
   {{ fields(form) }}
   <button class="btn btn-primary" type="submit">Guardar</button>
   <a class="btn btn-outline-secondary" href="{{ back }}">Cancelar</a>

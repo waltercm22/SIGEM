@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from .extensions import db
 from .models import Role, User, utc_now
 from .services.accounts import identity_conflicts, lock_writes
+from .services.demo_extras import supplement_demo
 from .services.tramites import alert_high, change_state, evaluate, register
 from .tramite_models import COMPLEXITIES, IMPACTS, TipoTramite, Tramite
 
@@ -37,7 +38,10 @@ def demo_count():
 @with_appcontext
 def demo_data():
     if demo_count():
-        click.echo("La demostración ya fue cargada.")
+        lock_writes()
+        added = supplement_demo()
+        db.session.commit()
+        click.echo(f"Expedientes de demostración conservados. Ejemplos complementarios agregados: {added}.")
         return
     db.session.rollback()
     password = click.prompt("Contraseña para las cuentas ficticias (12 a 128 caracteres)",
@@ -94,6 +98,7 @@ def demo_data():
     for item in items:
         evaluate(item, "Revisión de demostración")
         alert_high(item)
+    supplement_demo()
     db.session.commit()
     click.echo("40 expedientes ficticios creados.")
     click.echo("Ciudadanos: sigem.demo.c1 a sigem.demo.c4 @example.test.")

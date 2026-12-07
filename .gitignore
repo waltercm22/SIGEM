@@ -29,6 +29,7 @@ wheelhouse/
 
 # Archivos comprimidos de integracion
 SIGEM_Machine_Learning.zip
+SIGEM-portable-*.zip
 
 # Archivos temporales
 *.log

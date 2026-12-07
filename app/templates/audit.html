@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "pagination.html" import pages %}
+{% block title %}Auditoría | SIGEM{% endblock %}
+{% block content %}
+<h1>Auditoría administrativa</h1>
+<form method="get" class="filter-grid surface">
+<label>Buscar<input class="form-control" name="q" value="{{ filters.q }}"></label>
+<label>Usuario<input class="form-control" name="usuario" value="{{ filters.usuario }}"></label>
+<label>Acción<select class="form-select" name="accion"><option value="">Todas</option>{% for action in actions %}<option value="{{ action }}"{% if action == filters.accion %} selected{% endif %}>{{ action|replace('_', ' ') }}</option>{% endfor %}</select></label>
+<label>Desde<input class="form-control" name="desde" type="date" value="{{ filters.desde }}"></label>
+<label>Hasta<input class="form-control" name="hasta" type="date" value="{{ filters.hasta }}"></label>
+<div><button class="btn btn-primary">Filtrar</button></div></form>
+{% if page.items %}
+<div class="surface table-responsive"><table class="table">
+<thead><tr><th>Fecha (UTC)</th><th>Acción</th><th>Módulo</th><th>Usuario</th><th>Detalle</th></tr></thead>
+<tbody>{% for event in page.items %}
+<tr><td>{{ event.fecha.strftime('%d/%m/%Y %H:%M') }}</td><th scope="row">{{ event.accion|replace('_', ' ') }}</th><td>{{ event.modulo }}</td><td>{{ users.get(event.usuario_id, 'Sistema') }}</td><td>{{ event.detalle }}</td></tr>
+{% endfor %}</tbody></table></div>
+{% else %}<p class="surface">No se encontraron eventos.</p>{% endif %}
+{{ pages(page, 'oversight.audit_log', filters) }}
+{% endblock %}
+

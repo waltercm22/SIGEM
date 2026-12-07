@@ -40,11 +40,5 @@
   <div class="list-heading"><h2>Expedientes recientes</h2><a href="{{ url_for('tramites.listing') }}">Ver todos</a></div>
   {{ expedientes(recent) }}
 </section>
-<section class="section">
-  <h2>Módulos previstos</h2>
-  <ul class="module-grid list-unstyled">
-    {% for module in modules %}<li>{{ module }} <span class="pending">Pendiente</span></li>{% endfor %}
-  </ul>
-</section>
 {% endblock %}
 

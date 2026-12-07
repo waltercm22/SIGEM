@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Documentos | SIGEM{% endblock %}
+{% block content %}
+<a href="{{ url_for('tramites.detail', item_id=item.id) }}">Volver al expediente</a>
+<div class="list-heading mt-2"><h1>Documentos de {{ item.codigo_expediente }}</h1>
+{% if current_user.role == Role.CIUDADANO and item.estado != 'Resuelto' and item.documentos_requeridos %}
+<a class="btn btn-primary" href="{{ url_for('documents.upload', item_id=item.id) }}">Cargar PDF</a>
+{% endif %}</div>
+<p>{{ item.documentos_entregados }} de {{ item.documentos_requeridos }} requisitos comprobados. Cada PDF admite hasta 10 MB.</p>
+{% if rows %}
+<div class="surface table-responsive"><table class="table align-middle">
+<thead><tr><th>Documento</th><th>Requisito</th><th>Carga (UTC)</th><th>Estado</th><th>Observación</th><th>Acción</th></tr></thead>
+<tbody>{% for row in rows %}
+<tr><th scope="row"><a href="{{ url_for('documents.file', item_id=item.id, doc_id=row.id) }}">{{ row.nombre }}</a></th>
+<td>{{ row.requisito }}</td><td>{{ row.fecha.strftime('%d/%m/%Y %H:%M') }}<small class="d-block">{{ row.usuario.username }}</small></td>
+<td>{{ row.estado }}</td><td>{{ row.observacion or '—' }}</td>
+<td>{% if current_user.role != Role.CIUDADANO and item.estado != 'Resuelto' %}<a href="{{ url_for('documents.review', item_id=item.id, doc_id=row.id) }}">Revisar</a>{% endif %}</td></tr>
+{% endfor %}</tbody></table></div>
+{% else %}<p class="surface">El expediente aún no tiene archivos.</p>{% endif %}
+{% endblock %}
+

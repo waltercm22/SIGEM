@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "pagination.html" import pages %}
+{% block title %}Convocatorias | SIGEM{% endblock %}
+{% block content %}
+<div class="list-heading"><h1>Convocatorias laborales</h1>
+{% if current_user.role == Role.ADMINISTRADOR %}<a class="btn btn-primary" href="{{ url_for('recruitment.edit') }}">Nueva convocatoria</a>{% endif %}</div>
+<div class="dashboard-charts">
+{% for call in page.items %}
+<article class="surface">
+<h2 class="h5"><a href="{{ url_for('recruitment.detail', call_id=call.id) }}">{{ call.titulo }}</a></h2>
+<p class="mb-1">{{ call.estado }} · {{ call.inicio.strftime('%d/%m/%Y') }} a {{ call.cierre.strftime('%d/%m/%Y') }}</p>
+</article>
+{% else %}<p class="surface">No hay convocatorias para mostrar.</p>{% endfor %}
+</div>
+{{ pages(page, 'recruitment.listing') }}
+{% endblock %}
+

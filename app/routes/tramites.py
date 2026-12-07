@@ -9,6 +9,7 @@ from wtforms.fields import SelectChoice
 from wtforms.validators import InputRequired, Length, NumberRange
 
 from app.extensions import db
+from app.completion_models import Documento
 from app.forms import required, trimmed
 from app.models import Area, Role
 from app.services.accounts import lock_account, roles_required
@@ -62,9 +63,7 @@ def find_item(item_id):
     return item
 
 
-@bp.get("/")
-@login_required
-def listing():
+def filtered_expedientes():
     query = select(Tramite).where(*scope(current_user))
     filters = {key: request.args.get(key, "").strip()[:80]
                for key in ("codigo", "tipo", "area", "estado", "prioridad", "desde", "hasta")}
@@ -86,7 +85,14 @@ def listing():
                 query = query.where(Tramite.fecha_registro < datetime.combine(end + timedelta(days=1), time.min))
     except ValueError:
         flash("Revisa el formato de las fechas del filtro.", "warning")
-    page = db.paginate(query.order_by(Tramite.fecha_registro.desc(), Tramite.id.desc()), per_page=20)
+    return query.order_by(Tramite.fecha_registro.desc(), Tramite.id.desc()), filters
+
+
+@bp.get("/")
+@login_required
+def listing():
+    query, filters = filtered_expedientes()
+    page = db.paginate(query, per_page=20)
     return render_template("tramites.html", page=page, filters=filters, states=STATES, priorities=PRIORITIES,
                            types=db.session.scalars(select(TipoTramite).order_by(TipoTramite.nombre)).all(),
                            areas=db.session.scalars(select(Area).order_by(Area.nombre)).all())
@@ -117,15 +123,20 @@ def new():
     return render_template("tramite_new.html", form=form, types=types)
 
 
+def visible_history(item):
+    citizen = current_user.role == Role.CIUDADANO
+    timeline = select(HistorialTramite).where(HistorialTramite.tramite_id == item.id)
+    if citizen:
+        timeline = timeline.where(HistorialTramite.visible_ciudadano.is_(True))
+    return db.session.scalars(timeline.order_by(HistorialTramite.id.desc())).all()
+
+
 @bp.get("/<int:item_id>")
 @login_required
 def detail(item_id):
     item = find_item(item_id)
     citizen = current_user.role == Role.CIUDADANO
-    timeline = select(HistorialTramite).where(HistorialTramite.tramite_id == item.id)
-    if citizen:
-        timeline = timeline.where(HistorialTramite.visible_ciudadano.is_(True))
-    history = db.session.scalars(timeline.order_by(HistorialTramite.id.desc())).all()
+    history = visible_history(item)
     query = select(Prediccion).where(Prediccion.tramite_id == item.id).order_by(Prediccion.id.desc())
     predictions = db.session.scalars(query.limit(1) if citizen else query).all()
     return render_template("tramite_detail.html", item=item, history=history, predictions=predictions,
@@ -161,11 +172,15 @@ def review(item_id):
     if item.estado == "Resuelto":
         abort(409)
     form = ReviewForm(obj=item)
+    has_documents = db.session.scalar(select(Documento.id).where(Documento.tramite_id == item.id).limit(1)) is not None
+    if has_documents:
+        del form.documentos_entregados
     if form.validate_on_submit():
-        if form.documentos_entregados.data > item.documentos_requeridos:
+        if not has_documents and form.documentos_entregados.data > item.documentos_requeridos:
             form.documentos_entregados.errors.append(f"El máximo es {item.documentos_requeridos}.")
         else:
-            item.documentos_entregados = form.documentos_entregados.data
+            if not has_documents:
+                item.documentos_entregados = form.documentos_entregados.data
             item.nivel_complejidad = form.nivel_complejidad.data
             item.impacto_servicio = form.impacto_servicio.data
             if current_user.role == Role.TRABAJADOR:

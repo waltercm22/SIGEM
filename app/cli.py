@@ -1,6 +1,6 @@
 import click
 from flask.cli import with_appcontext
-from sqlalchemy import inspect, select, text
+from sqlalchemy import UniqueConstraint, inspect, select, text
 from sqlalchemy.dialects.sqlite import insert
 
 from .extensions import db
@@ -40,7 +40,8 @@ def init_db():
                     or schema.get_pk_constraint(table.name)["constrained_columns"]
                     != list(table.primary_key.columns.keys())
                     or {tuple(constraint["column_names"]) for constraint in schema.get_unique_constraints(table.name)}
-                    != {(col.name,) for col in table.columns if col.unique}):
+                    != {tuple(key.columns.keys()) for key in table.constraints
+                        if isinstance(key, UniqueConstraint)}):
                 raise click.ClickException(
                     f"Esquema incompatible en {table.name}. Conserva la base y prepara una migración "
                     "con respaldo antes de continuar."

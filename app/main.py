@@ -9,12 +9,6 @@ from .models import Role
 
 bp = Blueprint("main", __name__)
 
-PENDING_MODULES = (
-    "Gestión documental",
-    "Reportes",
-    "Convocatorias y currículos",
-    "Comentarios",
-)
 
 
 @bp.get("/")

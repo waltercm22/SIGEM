@@ -4,6 +4,11 @@
 {% block content %}
 <a href="{{ url_for('tramites.listing') }}">Volver a trámites</a>
 <h1 class="mt-2">{{ item.codigo_expediente }}</h1>
+<div class="d-flex gap-2 flex-wrap mb-3">
+  <a class="btn btn-outline-primary" href="{{ url_for('documents.listing', item_id=item.id) }}">Documentos</a>
+  <a class="btn btn-outline-primary" href="{{ url_for('reports.expediente', item_id=item.id) }}">Ficha PDF</a>
+  {% if current_user.role == Role.CIUDADANO and item.estado == 'Resuelto' %}<a class="btn btn-outline-primary" href="{{ url_for('oversight.feedback', item_id=item.id) }}">Valorar atención</a>{% endif %}
+</div>
 {% if item.demo_key %}<p class="alert alert-info">Expediente ficticio de demostración.</p>{% endif %}
 {% if item.vencido %}<p class="alert alert-warning">El expediente superó su plazo simulado.</p>{% endif %}
 <section class="surface">

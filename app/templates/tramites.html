@@ -27,6 +27,7 @@
   <div><button type="submit" class="btn btn-primary">Filtrar</button> <a class="btn btn-outline-secondary" href="{{ url_for('tramites.listing') }}">Limpiar</a></div>
 </form>
 {{ expedientes(page.items) }}
+<a class="btn btn-outline-primary mt-3" href="{{ url_for('reports.expedientes', **filters) }}">Exportar resultados a PDF</a>
 {% if page.pages > 1 %}
 <nav class="d-flex gap-3 mt-3" aria-label="Paginación de expedientes">
   {% if page.has_prev %}<a href="{{ url_for('tramites.listing', page=page.prev_num, **filters) }}">Anterior</a>{% endif %}

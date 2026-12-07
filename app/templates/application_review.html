@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "fields.html" import fields %}
+{% block title %}Revisar postulación | SIGEM{% endblock %}
+{% block content %}
+<h1>Revisar postulación</h1>
+<p><a href="{{ url_for('recruitment.file', application_id=entry.id) }}">Descargar currículo de {{ entry.usuario.username }}</a></p>
+<section class="surface">
+<h2 class="h5">Comprobación documental</h2>
+<p>Las coincidencias de texto sirven como referencia. Confirma los requisitos revisando el documento.</p>
+<ul>{% for rule in call.requisitos %}
+<li>{{ rule }} · {{ 'Coincidencia textual' if entry.coincidencias[loop.index0] else 'Sin coincidencia textual' }} · {{ 'Comprobado' if loop.index0 in entry.verificados else 'Por comprobar' }}</li>
+{% endfor %}</ul>
+</section>
+<form method="post" class="surface form-card mt-3">{{ fields(form) }}
+<button class="btn btn-primary">Guardar revisión</button>
+<a class="btn btn-outline-secondary" href="{{ url_for('recruitment.detail', call_id=call.id) }}">Volver</a></form>
+{% endblock %}
+

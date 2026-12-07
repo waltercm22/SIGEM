@@ -1,0 +1,10 @@
+{% macro pages(page, endpoint, params={}) %}
+{% if page.pages > 1 %}
+<nav class="d-flex gap-3 mt-3" aria-label="Paginación">
+{% if page.has_prev %}<a href="{{ url_for(endpoint, page=page.prev_num, **params) }}">Anterior</a>{% endif %}
+<span>Página {{ page.page }} de {{ page.pages }}</span>
+{% if page.has_next %}<a href="{{ url_for(endpoint, page=page.next_num, **params) }}">Siguiente</a>{% endif %}
+</nav>
+{% endif %}
+{% endmacro %}
+

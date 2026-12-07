@@ -25,12 +25,13 @@
           ('panel.index', 'Mi panel', request.blueprint == 'panel'),
           ('tramites.listing', 'Mis trámites' if current_user.role == Role.CIUDADANO else 'Expedientes', request.blueprint == 'tramites'),
           ('notifications.inbox', 'Notificaciones', request.blueprint == 'notifications'),
+          ('recruitment.listing', 'Convocatorias', request.blueprint == 'recruitment'),
           ('profile.index', 'Mi perfil', request.blueprint == 'profile')
         ] %}
         <p class="nav-label">Gestión general</p>
         {% for endpoint, label, active in links %}
         <a class="nav-item{% if active %} active{% endif %}" href="{{ url_for(endpoint) }}"{% if active %} aria-current="page"{% endif %}>
-          {{ label }}
+          <span class="nav-icon {{ 'modules-icon' if loop.index is even }}" aria-hidden="true"></span>{{ label }}
           {% if endpoint == 'notifications.inbox' %}<span class="nav-counter" data-notification-url="{{ url_for('notifications.count') }}" aria-label="Notificaciones pendientes" hidden></span>{% endif %}
         </a>
         {% endfor %}
@@ -40,9 +41,11 @@
           ('admin.users', 'Usuarios', (request.endpoint or '').startswith('admin.') and '/usuarios' in request.path),
           ('admin.areas', 'Áreas', (request.endpoint or '').startswith('admin.') and '/areas' in request.path),
           ('evaluation.catalog', 'Catálogo de trámites', request.endpoint == 'evaluation.catalog'),
-          ('evaluation.model', 'Evaluación del modelo', request.endpoint == 'evaluation.model')
+          ('evaluation.model', 'Evaluación del modelo', request.endpoint == 'evaluation.model'),
+          ('oversight.satisfaction', 'Satisfacción', request.endpoint == 'oversight.satisfaction'),
+          ('oversight.audit_log', 'Auditoría', request.endpoint == 'oversight.audit_log')
         ] %}
-        <a class="nav-item{% if active %} active{% endif %}" href="{{ url_for(endpoint) }}"{% if active %} aria-current="page"{% endif %}>{{ label }}</a>
+        <a class="nav-item{% if active %} active{% endif %}" href="{{ url_for(endpoint) }}"{% if active %} aria-current="page"{% endif %}><span class="nav-icon modules-icon" aria-hidden="true"></span>{{ label }}</a>
         {% endfor %}
         {% endif %}
         {% else %}

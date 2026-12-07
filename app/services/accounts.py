@@ -40,10 +40,12 @@ def active_admin_count():
 
 
 def audit(action, module, detail, actor=None):
-    db.session.add(Auditoria(
+    event = Auditoria(
         usuario_id=actor.id if actor is not None else None,
         accion=action, modulo=module, detalle=detail,
-    ))
+    )
+    db.session.add(event)
+    return event
 
 
 def identity_conflicts(email, username=None, exclude_id=None):

@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template
 from flask_login import current_user, login_required
 
-from app.main import PENDING_MODULES, panel_redirect
+from app.main import panel_redirect
 from app.models import Role
 from app.services.accounts import roles_required
 from app.services.dashboard import dashboard
@@ -36,6 +36,6 @@ def citizen():
 
 def show_dashboard(title):
     summary, recent, charts = dashboard(current_user)
-    return render_template("panel.html", title=title, modules=PENDING_MODULES,
+    return render_template("panel.html", title=title,
                            summary=summary, recent=recent, charts=charts)
 
