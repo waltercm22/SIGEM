@@ -1,0 +1,121 @@
+fragmento,categoria,grupo,prediccion,confianza_estimada,correcto
+Preparación universitaria especializada en gestión empresarial,Formación académica,Formación académica_07,Formación académica,0.6532622840477857,True
+Posibilidad de trasladarse a otra localidad,Información complementaria,Información complementaria_07,Información complementaria,0.8612240647540426,True
+Posibilidad de colaborar en diferentes sedes,Información complementaria,Información complementaria_07,Información complementaria,0.8802527723530907,True
+Preparación universitaria especializada en derecho,Formación académica,Formación académica_07,Formación académica,0.6449350268065459,True
+Las conclusiones del trabajo hacen referencia a el mantenimiento de equipos,Contenido no curricular,Contenido no curricular_06,Contenido no curricular,0.7984832990398707,True
+Preparación universitaria especializada en administración pública,Formación académica,Formación académica_07,Formación académica,0.46860876569384646,True
+El presente proyecto tiene como tema principal la investigación científica,Contenido no curricular,Contenido no curricular_07,Contenido no curricular,0.9319914862724421,True
+Programa de capacitación completado en contrataciones del Estado,Capacitación y certificaciones,Capacitación y certificaciones_06,Capacitación y certificaciones,0.922378678931391,True
+Posibilidad de incorporación inmediata,Información complementaria,Información complementaria_07,Información complementaria,0.884234500778224,True
+Flexibilidad personal para trabajar a tiempo completo,Información complementaria,Información complementaria_06,Información complementaria,0.9658131114908922,True
+Programa de capacitación completado en seguridad informática,Capacitación y certificaciones,Capacitación y certificaciones_06,Capacitación y certificaciones,0.8794082656923915,True
+El presente proyecto tiene como tema principal el desarrollo tecnológico,Contenido no curricular,Contenido no curricular_07,Contenido no curricular,0.9011374619490974,True
+Manejo de herramientas como Microsoft Excel,Competencias técnicas,Competencias técnicas_06,Competencias técnicas,0.9021288580068973,True
+Preparación universitaria especializada en ingeniería civil,Formación académica,Formación académica_07,Formación académica,0.878355046143301,True
+Experiencia adquirida mediante soporte informático,Experiencia profesional,Experiencia profesional_07,Experiencia profesional,0.6405302858076762,True
+Carrera profesional cursada: gestión empresarial,Formación académica,Formación académica_06,Formación académica,0.7926399326600103,True
+Posibilidad de trabajar a tiempo completo,Información complementaria,Información complementaria_07,Información complementaria,0.8843752088391448,True
+Programa de capacitación completado en transformación digital,Capacitación y certificaciones,Capacitación y certificaciones_06,Capacitación y certificaciones,0.9194619878564805,True
+El presente proyecto tiene como tema principal la calidad de los servicios,Contenido no curricular,Contenido no curricular_07,Contenido no curricular,0.9572648132291762,True
+Las conclusiones del trabajo hacen referencia a el procedimiento administrativo,Contenido no curricular,Contenido no curricular_06,Contenido no curricular,0.6600528399777847,True
+Preparación universitaria especializada en economía,Formación académica,Formación académica_07,Formación académica,0.6449350268065459,True
+Aptitud técnica para trabajar con Power BI,Competencias técnicas,Competencias técnicas_07,Competencias técnicas,0.5038352670613628,True
+Programa de capacitación completado en atención ciudadana,Capacitación y certificaciones,Capacitación y certificaciones_06,Capacitación y certificaciones,0.7851438943576763,True
+Carrera profesional cursada: economía,Formación académica,Formación académica_06,Formación académica,0.710717082130403,True
+Preparación universitaria especializada en contabilidad,Formación académica,Formación académica_07,Formación académica,0.6449350268065459,True
+Acreditación obtenida mediante formación en gestión pública,Capacitación y certificaciones,Capacitación y certificaciones_07,Capacitación y certificaciones,0.4869306199711409,True
+Preparación universitaria especializada en gestión documental,Formación académica,Formación académica_07,Formación académica,0.4926655562626071,True
+Actividades desempeñadas en procesamiento de solicitudes,Experiencia profesional,Experiencia profesional_06,Experiencia profesional,0.5333468187345767,True
+Experiencia adquirida mediante elaboración de informes,Experiencia profesional,Experiencia profesional_07,Experiencia profesional,0.6861453740122643,True
+El presente proyecto tiene como tema principal el mantenimiento de equipos,Contenido no curricular,Contenido no curricular_07,Contenido no curricular,0.9149232064924806,True
+Preparación universitaria especializada en informática,Formación académica,Formación académica_07,Formación académica,0.461081266616569,True
+Experiencia adquirida mediante control de inventarios,Experiencia profesional,Experiencia profesional_07,Experiencia profesional,0.6131660259267112,True
+Las conclusiones del trabajo hacen referencia a la investigación científica,Contenido no curricular,Contenido no curricular_06,Contenido no curricular,0.8102581643093802,True
+Acreditación obtenida mediante formación en contrataciones del Estado,Capacitación y certificaciones,Capacitación y certificaciones_07,Capacitación y certificaciones,0.8263653246728586,True
+Manejo de herramientas como SQL,Competencias técnicas,Competencias técnicas_06,Competencias técnicas,0.7672007915731311,True
+Aptitud técnica para trabajar con Microsoft Access,Competencias técnicas,Competencias técnicas_07,Competencias técnicas,0.607012271679032,True
+Manejo de herramientas como Git,Competencias técnicas,Competencias técnicas_06,Competencias técnicas,0.7672007915731311,True
+El presente proyecto tiene como tema principal el procedimiento administrativo,Contenido no curricular,Contenido no curricular_07,Contenido no curricular,0.8584778668852235,True
+Actividades desempeñadas en organización de expedientes,Experiencia profesional,Experiencia profesional_06,Experiencia profesional,0.5333468187345767,True
+El presente proyecto tiene como tema principal la gestión municipal,Contenido no curricular,Contenido no curricular_07,Contenido no curricular,0.8858123830845379,True
+Carrera profesional cursada: ingeniería civil,Formación académica,Formación académica_06,Formación académica,0.882476011985011,True
+Posibilidad de cumplir horarios de oficina,Información complementaria,Información complementaria_07,Información complementaria,0.8979748319426835,True
+Carrera profesional cursada: administración pública,Formación académica,Formación académica_06,Formación académica,0.6658047534829864,True
+Programa de capacitación completado en ofimática avanzada,Capacitación y certificaciones,Capacitación y certificaciones_06,Capacitación y certificaciones,0.9194619878564805,True
+Acreditación obtenida mediante formación en seguridad informática,Capacitación y certificaciones,Capacitación y certificaciones_07,Capacitación y certificaciones,0.7120407733811223,True
+Experiencia adquirida mediante gestión de correspondencia,Experiencia profesional,Experiencia profesional_07,Experiencia profesional,0.5384564544827278,True
+Actividades desempeñadas en elaboración de informes,Experiencia profesional,Experiencia profesional_06,Experiencia profesional,0.5333468187345767,True
+Flexibilidad personal para realizar viajes,Información complementaria,Información complementaria_06,Información complementaria,0.9505787503455736,True
+Actividades desempeñadas en atención al público,Experiencia profesional,Experiencia profesional_06,Experiencia profesional,0.46297082871221645,True
+Carrera profesional cursada: derecho,Formación académica,Formación académica_06,Formación académica,0.710717082130403,True
+Manejo de herramientas como Microsoft Access,Competencias técnicas,Competencias técnicas_06,Competencias técnicas,0.9021288580068973,True
+Manejo de herramientas como herramientas ofimáticas,Competencias técnicas,Competencias técnicas_06,Competencias técnicas,0.8302861428307862,True
+Actividades desempeñadas en soporte informático,Experiencia profesional,Experiencia profesional_06,Experiencia profesional,0.4472438036454718,True
+Experiencia adquirida mediante registro de documentos,Experiencia profesional,Experiencia profesional_07,Experiencia profesional,0.6861453740122643,True
+Posibilidad de participar en capacitaciones,Información complementaria,Información complementaria_07,Información complementaria,0.8086875417552202,True
+Flexibilidad personal para cumplir horarios de oficina,Información complementaria,Información complementaria_06,Información complementaria,0.9635668466324615,True
+Preparación universitaria especializada en secretariado ejecutivo,Formación académica,Formación académica_07,Formación académica,0.8176904939390077,True
+Aptitud técnica para trabajar con Python,Competencias técnicas,Competencias técnicas_07,Información complementaria,0.4150266005196409,False
+Manejo de herramientas como Linux,Competencias técnicas,Competencias técnicas_06,Competencias técnicas,0.7672007915731311,True
+Aptitud técnica para trabajar con Git,Competencias técnicas,Competencias técnicas_07,Información complementaria,0.4150266005196409,False
+Experiencia adquirida mediante procesamiento de solicitudes,Experiencia profesional,Experiencia profesional_07,Experiencia profesional,0.6861453740122643,True
+Experiencia adquirida mediante organización de expedientes,Experiencia profesional,Experiencia profesional_07,Experiencia profesional,0.6861453740122643,True
+Posibilidad de realizar viajes,Información complementaria,Información complementaria_07,Información complementaria,0.8064037297087089,True
+Acreditación obtenida mediante formación en gestión de archivos,Capacitación y certificaciones,Capacitación y certificaciones_07,Capacitación y certificaciones,0.5286702669474257,True
+Actividades desempeñadas en digitalización de archivos,Experiencia profesional,Experiencia profesional_06,Experiencia profesional,0.3342486526391531,True
+Actividades desempeñadas en gestión de correspondencia,Experiencia profesional,Experiencia profesional_06,Experiencia profesional,0.3069872033225397,True
+Carrera profesional cursada: gestión documental,Formación académica,Formación académica_06,Formación académica,0.6804248790775292,True
+Actividades desempeñadas en control de inventarios,Experiencia profesional,Experiencia profesional_06,Experiencia profesional,0.36271043879437376,True
+Aptitud técnica para trabajar con herramientas ofimáticas,Competencias técnicas,Competencias técnicas_07,Competencias técnicas,0.5038352670613628,True
+Flexibilidad personal para trabajar en horario rotativo,Información complementaria,Información complementaria_06,Información complementaria,0.9691602027676295,True
+Flexibilidad personal para incorporación inmediata,Información complementaria,Información complementaria_06,Información complementaria,0.9425041283279878,True
+Manejo de herramientas como Microsoft Word,Competencias técnicas,Competencias técnicas_06,Competencias técnicas,0.9021288580068973,True
+Acreditación obtenida mediante formación en ofimática avanzada,Capacitación y certificaciones,Capacitación y certificaciones_07,Capacitación y certificaciones,0.8074970507879645,True
+El presente proyecto tiene como tema principal la planificación institucional,Contenido no curricular,Contenido no curricular_07,Contenido no curricular,0.9194401088375833,True
+Las conclusiones del trabajo hacen referencia a el proyecto informático,Contenido no curricular,Contenido no curricular_06,Contenido no curricular,0.673188837541981,True
+Acreditación obtenida mediante formación en protección de datos,Capacitación y certificaciones,Capacitación y certificaciones_07,Capacitación y certificaciones,0.8463318961896383,True
+Las conclusiones del trabajo hacen referencia a el desarrollo tecnológico,Contenido no curricular,Contenido no curricular_06,Contenido no curricular,0.757575828867869,True
+Aptitud técnica para trabajar con Microsoft Word,Competencias técnicas,Competencias técnicas_07,Competencias técnicas,0.607012271679032,True
+Aptitud técnica para trabajar con SQL,Competencias técnicas,Competencias técnicas_07,Información complementaria,0.4150266005196409,False
+Manejo de herramientas como Power BI,Competencias técnicas,Competencias técnicas_06,Competencias técnicas,0.8782679536787859,True
+Flexibilidad personal para adaptarse a nuevos horarios,Información complementaria,Información complementaria_06,Información complementaria,0.9588781363743741,True
+Posibilidad de realizar trabajo presencial,Información complementaria,Información complementaria_07,Información complementaria,0.8874823076075785,True
+Acreditación obtenida mediante formación en atención ciudadana,Capacitación y certificaciones,Capacitación y certificaciones_07,Capacitación y certificaciones,0.5300633385054464,True
+Posibilidad de trabajar en horario rotativo,Información complementaria,Información complementaria_07,Información complementaria,0.9001710607453282,True
+Carrera profesional cursada: informática,Formación académica,Formación académica_06,Formación académica,0.5329514194303516,True
+Experiencia adquirida mediante administración de registros,Experiencia profesional,Experiencia profesional_07,Experiencia profesional,0.6191023643424466,True
+Actividades desempeñadas en registro de documentos,Experiencia profesional,Experiencia profesional_06,Experiencia profesional,0.5333468187345767,True
+Flexibilidad personal para trasladarse a otra localidad,Información complementaria,Información complementaria_06,Información complementaria,0.9523901725843337,True
+Las conclusiones del trabajo hacen referencia a la calidad de los servicios,Contenido no curricular,Contenido no curricular_06,Contenido no curricular,0.8938543975568796,True
+Manejo de herramientas como Python,Competencias técnicas,Competencias técnicas_06,Competencias técnicas,0.7672007915731311,True
+Posibilidad de adaptarse a nuevos horarios,Información complementaria,Información complementaria_07,Información complementaria,0.8823465954783752,True
+Manejo de herramientas como sistemas ERP,Competencias técnicas,Competencias técnicas_06,Competencias técnicas,0.8218199835629535,True
+Carrera profesional cursada: ingeniería de sistemas,Formación académica,Formación académica_06,Formación académica,0.7831949742829252,True
+Aptitud técnica para trabajar con Microsoft Excel,Competencias técnicas,Competencias técnicas_07,Competencias técnicas,0.607012271679032,True
+Carrera profesional cursada: contabilidad,Formación académica,Formación académica_06,Formación académica,0.710717082130403,True
+Carrera profesional cursada: secretariado ejecutivo,Formación académica,Formación académica_06,Formación académica,0.8567685908724999,True
+Programa de capacitación completado en gestión pública,Capacitación y certificaciones,Capacitación y certificaciones_06,Capacitación y certificaciones,0.7766009304837382,True
+Experiencia adquirida mediante digitalización de archivos,Experiencia profesional,Experiencia profesional_07,Experiencia profesional,0.5172532622441094,True
+Aptitud técnica para trabajar con sistemas ERP,Competencias técnicas,Competencias técnicas_07,Competencias técnicas,0.39447125236861597,True
+Las conclusiones del trabajo hacen referencia a la planificación institucional,Contenido no curricular,Contenido no curricular_06,Contenido no curricular,0.7780548187928109,True
+Programa de capacitación completado en administración documental,Capacitación y certificaciones,Capacitación y certificaciones_06,Capacitación y certificaciones,0.7576170721140182,True
+Programa de capacitación completado en control administrativo,Capacitación y certificaciones,Capacitación y certificaciones_06,Capacitación y certificaciones,0.8474637607890947,True
+Flexibilidad personal para colaborar en diferentes sedes,Información complementaria,Información complementaria_06,Información complementaria,0.9569300357771185,True
+Las conclusiones del trabajo hacen referencia a la situación económica,Contenido no curricular,Contenido no curricular_06,Contenido no curricular,0.7780548187928109,True
+Acreditación obtenida mediante formación en transformación digital,Capacitación y certificaciones,Capacitación y certificaciones_07,Capacitación y certificaciones,0.8074970507879645,True
+Flexibilidad personal para realizar trabajo presencial,Información complementaria,Información complementaria_06,Información complementaria,0.967396480683211,True
+El presente proyecto tiene como tema principal la situación económica,Contenido no curricular,Contenido no curricular_07,Contenido no curricular,0.9194401088375833,True
+Programa de capacitación completado en gestión de archivos,Capacitación y certificaciones,Capacitación y certificaciones_06,Capacitación y certificaciones,0.7761247840867604,True
+Las conclusiones del trabajo hacen referencia a la gestión municipal,Contenido no curricular,Contenido no curricular_06,Contenido no curricular,0.6839573696598383,True
+Acreditación obtenida mediante formación en control administrativo,Capacitación y certificaciones,Capacitación y certificaciones_07,Capacitación y certificaciones,0.6451049828014487,True
+El presente proyecto tiene como tema principal la infraestructura urbana,Contenido no curricular,Contenido no curricular_07,Contenido no curricular,0.9194401088375833,True
+Aptitud técnica para trabajar con Linux,Competencias técnicas,Competencias técnicas_07,Información complementaria,0.4150266005196409,False
+Acreditación obtenida mediante formación en administración documental,Capacitación y certificaciones,Capacitación y certificaciones_07,Capacitación y certificaciones,0.4705866220048773,True
+Flexibilidad personal para participar en capacitaciones,Información complementaria,Información complementaria_06,Información complementaria,0.9385129145488613,True
+Programa de capacitación completado en protección de datos,Capacitación y certificaciones,Capacitación y certificaciones_06,Capacitación y certificaciones,0.9306069515825518,True
+Actividades desempeñadas en administración de registros,Experiencia profesional,Experiencia profesional_06,Experiencia profesional,0.3932645385496618,True
+Experiencia adquirida mediante atención al público,Experiencia profesional,Experiencia profesional_07,Experiencia profesional,0.684135752260727,True
+Las conclusiones del trabajo hacen referencia a la infraestructura urbana,Contenido no curricular,Contenido no curricular_06,Contenido no curricular,0.7780548187928109,True
+El presente proyecto tiene como tema principal el proyecto informático,Contenido no curricular,Contenido no curricular_07,Contenido no curricular,0.8194979567933156,True
+Preparación universitaria especializada en ingeniería de sistemas,Formación académica,Formación académica_07,Formación académica,0.7745194515972686,True

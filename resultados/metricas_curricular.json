@@ -1,0 +1,28 @@
+{
+    "proyecto": "SIGEM",
+    "modelo": "Complement Naive Bayes",
+    "tipo": "Clasificacion multiclase de fragmentos",
+    "vectorizacion": "TF-IDF",
+    "registros_totales": 480,
+    "registros_entrenamiento": 360,
+    "registros_evaluacion": 120,
+    "cantidad_categorias": 6,
+    "accuracy": 0.9667,
+    "precision_macro": 0.9722,
+    "recall_macro": 0.9667,
+    "f1_macro": 0.9663,
+    "accuracy_baseline": 0.1667,
+    "f1_macro_validacion": 0.9679,
+    "tiempo_entrenamiento_segundos": 0.0179,
+    "predicciones_correctas": 116,
+    "predicciones_incorrectas": 4,
+    "datos_sinteticos": true,
+    "categorias": [
+        "Capacitación y certificaciones",
+        "Competencias técnicas",
+        "Contenido no curricular",
+        "Experiencia profesional",
+        "Formación académica",
+        "Información complementaria"
+    ]
+}

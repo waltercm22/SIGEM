@@ -1,0 +1,13 @@
+Fragmento,Categoria_esperada,Categoria_predicha,Confianza_estimada,Resultado
+Culminé mis estudios de ingeniería informática en una institución de educación superior.,Formación académica,Formación académica,87.2,Correcto
+Obtuve el grado de bachiller después de completar el programa universitario de contabilidad.,Formación académica,Formación académica,78.14,Correcto
+Durante tres años trabajé en una oficina municipal gestionando solicitudes de los vecinos.,Experiencia profesional,Contenido no curricular,50.01,Revisar
+Me encargué del archivo institucional y de la recepción de correspondencia administrativa.,Experiencia profesional,Experiencia profesional,33.46,Correcto
+Puedo elaborar consultas SQL y desarrollar aplicaciones utilizando Python.,Competencias técnicas,Competencias técnicas,70.58,Correcto
+Utilizo hojas de cálculo para elaborar reportes y organizar información administrativa.,Competencias técnicas,Información complementaria,60.45,Revisar
+Completé un programa de especialización en seguridad de la información.,Capacitación y certificaciones,Capacitación y certificaciones,51.48,Correcto
+Participé en una capacitación de cuarenta horas sobre transformación digital.,Capacitación y certificaciones,Capacitación y certificaciones,88.17,Correcto
+Cuento con disponibilidad inmediata para incorporarme al puesto de trabajo.,Información complementaria,Información complementaria,61.48,Correcto
+Tengo flexibilidad para realizar actividades presenciales en diferentes localidades.,Información complementaria,Información complementaria,86.02,Correcto
+La metodología de la investigación comprende la recopilación y evaluación de resultados.,Contenido no curricular,Contenido no curricular,72.21,Correcto
+El capítulo tercero presenta las conclusiones del proyecto de automatización municipal.,Contenido no curricular,Contenido no curricular,86.2,Correcto

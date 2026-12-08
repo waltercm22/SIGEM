@@ -1,0 +1,41 @@
+{
+    "nombre": "SIGEM - Clasificador curricular",
+    "version": "1.0",
+    "algoritmo": "Complement Naive Bayes",
+    "vectorizacion": "TF-IDF",
+    "entrada": "Fragmento de texto",
+    "salida": "Categoria textual y confianza estimada",
+    "categorias": [
+        "Capacitación y certificaciones",
+        "Competencias técnicas",
+        "Contenido no curricular",
+        "Experiencia profesional",
+        "Formación académica",
+        "Información complementaria"
+    ],
+    "categoria_no_curricular": "Contenido no curricular",
+    "umbral_revision_manual": 0.6,
+    "umbral_calibrado": false,
+    "dataset": "fragmentos_curriculares.csv",
+    "archivo_modelo": "modelo_curricular.joblib",
+    "datos_sinteticos": true,
+    "seleccion_automatica_personas": false,
+    "supervision_humana": true,
+    "versiones": {
+        "python": "3.13.18",
+        "scikit-learn": "1.6.1",
+        "numpy": "2.4.6",
+        "pandas": "2.2.3",
+        "scipy": "1.16.3",
+        "joblib": "1.6.0"
+    },
+    "limitaciones": [
+        "Entrenamiento con datos sinteticos.",
+        "Vocabulario limitado a los ejemplos generados.",
+        "Posibles errores con textos fuera del dominio.",
+        "No determina la validez de un curriculum completo.",
+        "No verifica la autenticidad de las afirmaciones.",
+        "No determina la idoneidad de los postulantes.",
+        "Requiere revision humana de los documentos."
+    ]
+}
