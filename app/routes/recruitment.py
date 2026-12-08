@@ -18,6 +18,7 @@ from app.routes.tramites import choices
 from app.services.accounts import audit, lock_account, roles_required
 from app.services.dates import lima_today
 from app.services.pdf_files import download, matches, normalize, read_upload
+from app.services.curricular import analyze_pdf
 
 
 bp = Blueprint("recruitment", __name__, url_prefix="/convocatorias")
@@ -266,17 +267,26 @@ def file(application_id, inline=False):
 @bp.route("/postulaciones/<int:application_id>/revisar", methods=["GET", "POST"])
 @staff_only
 def review(application_id):
-    if request.method == "POST":
+    analyze = request.method == "POST" and request.form.get("accion") == "analizar_curriculo"
+    if request.method == "POST" and not analyze:
         lock_account(current_user)
     entry = find_application(application_id)
     call = db.get_or_404(Convocatoria, entry.convocatoria_id)
-    form = ApplicationReviewForm(obj=entry)
+    analysis = None
+    if analyze:
+        payload = entry.contenido
+        analysis = analyze_pdf(payload)
+        db.session.expire_all()
+        entry = find_application(application_id)
+        if entry.contenido != payload:
+            abort(409)
+    form = ApplicationReviewForm(formdata=None, obj=entry) if analyze else ApplicationReviewForm(obj=entry)
     allowed = (entry.status, *TRANSITIONS[entry.status])
     form.estado.choices = choices(allowed)
-    if request.method == "GET":
+    if request.method == "GET" or analyze:
         form.estado.data = entry.status
     form.verificados.choices = [SelectChoice(i, requirement) for i, requirement in enumerate(call.requisitos)]
-    if form.validate_on_submit():
+    if not analyze and form.validate_on_submit():
         note = form.observacion.data or ""
         if form.estado.data == "Observado" and not note:
             form.observacion.errors.append("Indica qué debe revisar el postulante.")
@@ -289,5 +299,5 @@ def review(application_id):
             return redirect(url_for("recruitment.application", application_id=entry.id))
         else:
             return redirect(url_for("recruitment.application", application_id=entry.id))
-    return render_template("application_review.html", form=form, entry=entry, call=call)
+    return render_template("application_review.html", form=form, entry=entry, call=call, analysis=analysis)
 

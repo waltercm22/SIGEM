@@ -11,6 +11,11 @@ from werkzeug.utils import secure_filename
 MAX_PDF = 10 * 1024 * 1024
 
 
+def iter_pdf_text(pages, limit):
+    for index in range(min(len(pages), limit)):
+        yield pages[index].extract_text() or ""
+
+
 def read_upload(upload, *, extract=False):
     filename = secure_filename(upload.filename or "")
     if not filename.lower().endswith(".pdf") or len(filename) > 130:
@@ -24,10 +29,7 @@ def read_upload(upload, *, extract=False):
         reader = PdfReader(BytesIO(payload), strict=True)
         if reader.is_encrypted or not 1 <= len(reader.pages) <= 100:
             raise ValueError()
-        parts = []
-        for page in reader.pages:
-            if extract:
-                parts.append(page.extract_text()[:12000])
+        parts = [text[:12000] for text in iter_pdf_text(reader.pages, 100)] if extract else []
         return filename, payload, sha256(payload).hexdigest(), " ".join(parts)
     except Exception as exc:
         raise ValueError("El PDF debe ser legible, sin cifrar y contener de 1 a 100 páginas.") from exc

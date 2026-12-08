@@ -3,15 +3,18 @@ import csv
 from flask import Blueprint, abort, current_app, render_template, send_from_directory
 from flask_wtf import FlaskForm
 from sqlalchemy import select
-from wtforms import SelectField
+from wtforms import SelectField, TextAreaField
 from wtforms.fields import SelectChoice
 from wtforms.validators import InputRequired, NumberRange
 
 from config import ROOT
 from app.extensions import db
 from app.models import Role
+from app.forms import Length, required, trimmed
 from app.services.accounts import roles_required
 from app.services.metrics import load_metrics
+from app.services.curricular import MAX_FRAGMENT, CurricularUnavailable, classify, model_metadata
+from app.services.curricular_metrics import evaluation_data
 from app.services.prediction import FEATURES, model_info, predict
 from app.services.catalog import training_catalog
 from app.services.display import label
@@ -26,6 +29,17 @@ CHARTS = {
     "07_matriz_confusion.png": "Matriz de confusión",
     "08_importancia_caracteristicas.png": "Importancia de características",
 }
+CURRICULAR_CHARTS = {
+    "09_distribucion_curricular.png": "Distribución de fragmentos",
+    "10_comparacion_curricular.png": "Comparación de clasificadores",
+    "11_matriz_confusion_curricular.png": "Matriz de confusión",
+    "12_comparacion_referencia_curricular.png": "Comparación con el modelo de referencia",
+}
+
+
+class CurricularForm(FlaskForm):
+    texto = TextAreaField("Fragmento de texto", filters=[trimmed],
+                          validators=[required, Length(max=MAX_FRAGMENT)])
 CASES = [
     ("Certificado municipal", "Administracion", 1, 7, 2, 2, 15, "Baja", "Bajo"),
     ("Licencia de funcionamiento", "Desarrollo Economico", 9, 15, 5, 4, 65, "Media", "Medio"),
@@ -85,9 +99,28 @@ def model():
 @bp.get("/evaluacion-modelo/graficos/<filename>")
 @admin_only
 def chart(filename):
-    if filename not in CHARTS:
+    if filename not in CHARTS and filename not in CURRICULAR_CHARTS:
         abort(404)
     return send_from_directory(ROOT / "resultados", filename)
+
+
+@bp.route("/evaluacion-modelo/curricular", methods=["GET", "POST"])
+@admin_only
+def curricular():
+    form = CurricularForm()
+    result = error = data = info = None
+    try:
+        data = evaluation_data()
+        info = model_metadata()
+    except (OSError, ValueError, KeyError):
+        error = "No se pudo consultar toda la evaluación curricular exportada."
+    if form.validate_on_submit():
+        try:
+            result = classify([form.texto.data])[0]
+        except CurricularUnavailable as exc:
+            error = str(exc)
+    return render_template("curricular_evaluation.html", form=form, data=data, info=info,
+                           charts=CURRICULAR_CHARTS, result=result, error=error)
 
 
 @bp.get("/catalogo")

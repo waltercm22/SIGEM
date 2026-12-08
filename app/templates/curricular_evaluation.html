@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "fields.html" import fields %}
+{% block title %}Evaluación curricular | SIGEM{% endblock %}
+{% block content %}
+<a class="btn btn-sm btn-outline-secondary action-back" href="{{ url_for('evaluation.model') }}">Volver a evaluación de prioridades</a>
+<h1 class="mt-2">Evaluación curricular</h1>
+<p>TF-IDF y Complement Naïve Bayes clasifican fragmentos textuales. El entrenamiento y la evaluación usaron datos sintéticos.</p>
+{% if info %}
+<p>El umbral orientativo de revisión es {{ '%.0f'|format(info.umbral_revision_manual * 100) }} %. No está calibrado. La confianza estima la categoría textual y no mide la idoneidad de un postulante.</p>
+{% endif %}
+<section class="surface">
+  <h2 class="h5">Simulador de clasificación textual</h2>
+  <p>Usa un fragmento ficticio sin datos personales. El resultado no se guarda.</p>
+  <form method="post">{{ fields(form) }}<button class="btn btn-primary" type="submit">Clasificar fragmento</button></form>
+  {% if error %}<p class="alert alert-warning mt-2">{{ error }}</p>{% endif %}
+  {% if result %}
+  <p class="mt-3"><strong>{{ result.category }}</strong> · confianza estimada {{ '%.2f'|format(result.confidence * 100)|replace('.', ',') }} %</p>
+  {% if result.low_confidence or result.non_curricular %}<p>Se sugiere revisión humana del fragmento.</p>{% endif %}
+  {% endif %}
+</section>
+{% if data %}
+{% set metrics, distribution, comparison, matrix, independent = data %}
+<section class="section">
+  <h2 class="h5">Métricas de evaluación</h2>
+  <div class="metric-grid">
+  {% for key, caption in [('accuracy','Exactitud'), ('precision_macro','Precisión macro'), ('recall_macro','Recuperación macro'), ('f1_macro','F1 macro'), ('f1_macro_validacion','F1 macro · validación agrupada'), ('accuracy_baseline','Exactitud de referencia')] %}
+  <div class="metric-card"><h3 class="h6">{{ caption }}</h3><p>{{ '%.2f'|format(metrics[key] * 100)|replace('.', ',') }} %</p></div>
+  {% endfor %}
+  </div>
+  <p class="mt-3">{{ metrics.registros_totales }} fragmentos · {{ metrics.registros_entrenamiento }} para entrenamiento · {{ metrics.registros_evaluacion }} para evaluación.</p>
+  <p>{{ metrics.predicciones_correctas }} predicciones correctas y {{ metrics.predicciones_incorrectas }} incorrectas. Tiempo de entrenamiento: {{ metrics.tiempo_entrenamiento_segundos|string|replace('.', ',') }} s.</p>
+  <ul>{% for category, count in distribution|dictsort %}<li>{{ category }}: {{ count }}</li>{% endfor %}</ul>
+</section>
+<section class="section surface">
+  <h2 class="h5">Comparación de clasificadores · validación agrupada</h2>
+  <div class="table-responsive"><table class="table">
+  <thead><tr><th>Clasificador</th><th>Exactitud</th><th>Precisión macro</th><th>Recuperación macro</th><th>F1 macro</th></tr></thead>
+  <tbody>{% for row in comparison %}
+  <tr><th scope="row">{{ row.Modelo }}</th>{% for key in ('Exactitud','Precision_macro','Recall_macro','F1_macro') %}<td>{{ '%.2f'|format(row[key]|float * 100)|replace('.', ',') }} %</td>{% endfor %}</tr>
+  {% endfor %}</tbody></table></div>
+</section>
+<section class="section surface">
+  <h2 class="h5">Matriz de confusión</h2>
+  <div class="table-responsive"><table class="table">
+  <thead><tr><th>Real / predicha</th>{% for category in metrics.categorias %}<th>{{ category }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in matrix %}<tr><th scope="row">{{ row[''] }}</th>{% for category in metrics.categorias %}<td>{{ row[category] }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+<section class="section surface">
+  <h2 class="h5">Pruebas independientes</h2>
+  <p>{{ independent|selectattr('Resultado', 'equalto', 'Correcto')|list|length }} aciertos de {{ independent|length }} fragmentos.</p>
+  <div class="table-responsive"><table class="table">
+  <thead><tr><th>Fragmento</th><th>Esperada</th><th>Predicha</th><th>Confianza</th><th>Resultado</th></tr></thead>
+  <tbody>{% for row in independent %}<tr><td>{{ row.Fragmento }}</td><td>{{ row.Categoria_esperada }}</td><td>{{ row.Categoria_predicha }}</td><td>{{ row.Confianza_estimada|replace('.', ',') }} %</td><td>{{ row.Resultado }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+<section class="section dashboard-charts" aria-label="Gráficos curriculares">
+  {% for file, caption in charts.items() %}
+  <figure class="surface"><figcaption>{{ caption }}</figcaption><img class="img-fluid" loading="lazy" src="{{ url_for('evaluation.chart', filename=file) }}" alt="{{ caption }}"></figure>
+  {% endfor %}
+</section>
+{% endif %}
+<p class="section-description mt-3">El vocabulario del modelo es limitado. Puede equivocarse con textos fuera del dominio, escaneos y documentos de estructura atípica. La revisión humana determina los requisitos documentales; el modelo no verifica afirmaciones ni toma decisiones de selección.</p>
+{% endblock %}
+

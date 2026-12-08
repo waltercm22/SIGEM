@@ -1,0 +1,29 @@
+<div class="mt-3" data-curricular-results>
+  <p><strong>{{ analysis.status }}</strong> · {{ analysis.fragments|length }} fragmentos procesados</p>
+  {% if analysis.messages %}<ul class="alert alert-warning ps-5">{% for message in analysis.messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  {% if analysis.fragments %}
+  <p>{{ analysis.fragments|selectattr('low_confidence')|list|length }} con baja confianza · {{ analysis.fragments|selectattr('non_curricular')|list|length }} no curriculares.</p>
+  <p class="small section-description">Umbral orientativo de revisión: {{ '%.0f'|format(analysis.threshold * 100) }} %. No está calibrado.</p>
+  <div class="mb-3">
+    {% for category, count in analysis.counts.items() %}
+    <div class="d-flex align-items-center flex-wrap gap-2">
+      <span>{{ category }}</span><progress max="{{ analysis.fragments|length }}" value="{{ count }}" aria-label="Fragmentos de {{ category }}"></progress><span>{{ count }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  <label class="form-label" for="curricular-category">Filtrar por categoría</label>
+  <select class="form-select w-auto mb-2" id="curricular-category" data-curricular-filter>
+    <option value="">Todas</option>
+    {% for category in analysis.counts %}<option>{{ category }}</option>{% endfor %}
+  </select>
+  <div class="table-responsive"><table class="table align-middle">
+    <thead><tr><th>Fragmento extraído</th><th>Categoría estimada</th><th>Confianza</th><th>Observación</th></tr></thead>
+    <tbody>{% for result in analysis.fragments %}
+      <tr data-category="{{ result.category }}"><td class="preserve-lines">{{ result.text }}</td><td>{{ result.category }}</td>
+        <td>{{ '%.2f'|format(result.confidence * 100)|replace('.', ',') }} %</td>
+        <td>{% if result.low_confidence %}Baja confianza. {% endif %}{% if result.non_curricular %}Posible texto ajeno al currículo.{% endif %}{% if not result.low_confidence and not result.non_curricular %}—{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</div>
+

@@ -1,18 +1,30 @@
 {% extends "base.html" %}
 {% from "fields.html" import fields %}
 {% block title %}Revisar postulación | SIGEM{% endblock %}
+{% block scripts %}<script defer src="{{ asset('js/curricular.js') }}"></script>{% endblock %}
 {% block content %}
-<h1>Revisar postulación</h1>
-<p><a href="{{ url_for('recruitment.file', application_id=entry.id) }}">Descargar currículo de {{ entry.usuario.username }}</a></p>
+<h1>Revisar postulación {{ entry.code }}</h1>
+<p>{{ call.titulo }} · {{ entry.status }}</p>
+<p><a class="btn btn-outline-primary action-download" href="{{ url_for('recruitment.file', application_id=entry.id) }}">Descargar PDF original</a></p>
+<section class="surface mb-3" aria-labelledby="analisis-curricular">
+<h2 class="h5" id="analisis-curricular">Análisis curricular</h2>
+<p>Clasificación textual con TF-IDF y Complement Naïve Bayes. La confianza es una estimación de la categoría del fragmento y el umbral de revisión no está calibrado.</p>
+<form method="post" action="{{ url_for('recruitment.review', application_id=entry.id) }}#analisis-curricular">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn btn-outline-primary" name="accion" value="analizar_curriculo">{{ 'Reanalizar PDF' if analysis else 'Analizar PDF' }}</button>
+</form>
+{% if analysis %}{% include 'curricular_results.html' %}{% endif %}
+<p class="small section-description mb-0 mt-3">La clasificación no determina si el documento completo es un currículo válido, no verifica afirmaciones y no interviene en decisiones de selección.</p>
+</section>
 <section class="surface">
 <h2 class="h5">Comprobación documental</h2>
-<p>Las coincidencias de texto sirven como referencia. Confirma los requisitos revisando el documento.</p>
+<p>Las coincidencias de palabras se comprueban por separado del modelo. Confirma manualmente cada requisito revisando el documento original.</p>
 <ul>{% for rule in call.requisitos %}
 <li>{{ rule }} · {{ 'Coincidencia textual' if entry.coincidencias[loop.index0] else 'Sin coincidencia textual' }} · {{ 'Comprobado' if loop.index0 in entry.verificados else 'Por comprobar' }}</li>
 {% endfor %}</ul>
 </section>
 <form method="post" class="surface form-card mt-3">{{ fields(form) }}
 <button class="btn btn-primary">Guardar revisión</button>
-<a class="btn btn-outline-secondary" href="{{ url_for('recruitment.detail', call_id=call.id) }}">Volver</a></form>
+<a class="btn btn-outline-secondary" href="{{ url_for('recruitment.application', application_id=entry.id) }}">Volver</a></form>
 {% endblock %}
 
