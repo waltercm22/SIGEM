@@ -94,15 +94,27 @@ def test_recruitment_human_checklist_and_curriculum_permissions(ready):
     sign_in(worker, "operador@example.test")
     assert 'href="/convocatorias/postulaciones"' not in worker.get("/panel/trabajador").get_data(as_text=True)
     assert worker.get(f"{path}/pdf").status_code == 404
+    analysis_action = {"accion": "analizar_curriculo"}
+    assert post(worker, f"{path}/revisar", analysis_action, "/perfil/").status_code == 404
+    assert post(visitor, f"{path}/revisar", analysis_action, "/perfil/").status_code == 403
     assert post(admin, f"{path}/asignar", {"asignado_id": worker_id}).status_code == 302
     assert "Revisión de postulación asignada" in worker.get("/notificaciones/").get_data(as_text=True)
     assert worker.get(f"{path}/pdf").status_code == 200
+    analyzed = post(worker, f"{path}/revisar", {**analysis_action, "estado": "Revisión finalizada"})
+    assert "Experiencia en gestion documental" in analyzed.get_data(as_text=True)
+    assert admin.post(f"{path}/revisar", data=analysis_action).status_code == 400
+    with ready.app_context():
+        entry = db.session.get(Postulacion, app_id)
+        assert entry.status == "Presentado" and not entry.verificados
     assert post(worker, f"{path}/revisar", {
         "estado": "Observado", "observacion": "Adjunta el documento de hojas de cálculo.",
     }).status_code == 302
     assert "Adjunta el documento" in visitor.get(path).get_data(as_text=True)
     assert post(visitor, path, {"archivo": attachment(demo_pdf("Gestion documental y hojas de calculo"))}).status_code == 302
     assert "Subsanado" in visitor.get("/convocatorias/postulaciones").get_data(as_text=True)
+    updated = post(admin, f"{path}/revisar", analysis_action).get_data(as_text=True)
+    assert "Gestion documental y hojas de calculo" in updated
+    assert "Experiencia en gestion documental" not in updated
     assert post(worker, f"{path}/revisar", {
         "estado": "Revisión finalizada", "verificados": ["0"], "observacion": "Revisado por el personal.",
     }).status_code == 302
@@ -180,7 +192,9 @@ def test_portable_archive_excludes_local_data(tmp_path):
         names = set(archive.namelist())
     assert {".env.example", "INSTALAR.bat", "INICIAR.bat", "PREPARAR_OFFLINE.bat",
             "modelos/modelo_prioridad.joblib", "app/templates/documents.html",
-            "app/static/img/escudo-yau.svg", "app/static/img/escudo-yau.png"} <= names
+            "app/static/img/escudo-yau.svg", "app/static/img/escudo-yau.png",
+            "modelos/modelo_curricular.joblib", "data/fragmentos_curriculares.csv",
+            "resultados/metricas_curricular.json", "resultados/11_matriz_confusion_curricular.png"} <= names
     assert not any(name == ".env" or name.startswith((".venv/", ".git/", "instance/")) for name in names)
 
 

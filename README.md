@@ -158,6 +158,18 @@ Copia el ZIP a la otra computadora, extráelo y ejecuta `.\INSTALAR.bat --offlin
 
 Las pruebas usan bases temporales, cuentas ficticias y un transporte de Mailjet simulado. Las fechas y horas visibles usan `America/Lima`. El almacenamiento de instantes y los cálculos existentes del modelo conservan UTC. `tzdata` ya está declarado en las dependencias para Windows.
 
+## Modelos de Machine Learning
+
+SIGEM usa dos Pipelines locales. **Random Forest** estima la prioridad de expedientes y su evaluación académica muestra una exactitud de 82,40 %. **TF-IDF + Complement Naïve Bayes** clasifica fragmentos de texto curricular en seis categorías. Sobre 120 fragmentos sintéticos de evaluación obtuvo 96,67 % de exactitud, 96,63 % de F1 macro y 10 de 12 aciertos en una prueba independiente. La interfaz lee los resultados de los archivos exportados.
+
+1. Inicia SIGEM con `.\INICIAR.bat`. Como administrador, abre **Evaluación del modelo → Evaluación curricular**. Introduce un fragmento ficticio en el simulador y pulsa **Clasificar fragmento**.
+2. Como administrador o trabajador asignado, abre una postulación con un PDF ficticio y selecciona **Revisar postulación → Analizar PDF**. Consulta la distribución de categorías, filtra los fragmentos y comprueba manualmente los requisitos usando el PDF original.
+3. Si el ciudadano subsana el archivo, vuelve a pulsar **Analizar PDF**. Cada ejecución usa el PDF vigente. El análisis no se guarda ni requiere cambios en SQLite.
+
+Los PDF conservan su límite de carga de 10 MB. El análisis examina hasta 20 páginas, 24 000 caracteres y 60 fragmentos distintos de hasta 800 caracteres. Los PDF escaneados sin texto seleccionable necesitan revisión visual. El vocabulario sintético puede dar lugar a errores de clasificación y el umbral orientativo del 60 % no está calibrado. Las probabilidades describen categorías textuales. La autenticidad de los documentos, el cumplimiento de requisitos y la selección de personas requieren revisión humana.
+
+El exportador ya incluye los directorios `modelos/`, `data/`, `machine_learning/` y `resultados/`, donde residen los recursos de ambos modelos. La instalación con `INSTALAR.bat --offline` utiliza el `wheelhouse` existente. El análisis curricular funciona localmente con las dependencias ya fijadas.
+
 ## Estructura
 
 | Ruta | Contenido |
